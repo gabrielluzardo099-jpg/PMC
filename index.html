@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PMC</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Oswald:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg:#1a1208;--panel:#120e06;--border:#4a3a20;--border2:#6a5030;
+  --accent:#c8860a;--gold:#d4a017;--green:#4a7c40;--rust:#b04010;
+  --text:#d8c89a;--dim:#7a6840;--steam:#c8baa8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Share Tech Mono',monospace;color:var(--text);
+  height:100vh;overflow:hidden;display:flex;flex-direction:column;user-select:none;}
+
+#hud-top{height:88px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;gap:16px;
+  background:repeating-linear-gradient(90deg,transparent 0px,transparent 22px,rgba(0,0,0,0.07) 22px,rgba(0,0,0,0.07) 24px),
+             linear-gradient(180deg,#2e1e0c 0%,#1c1206 100%);
+  border-bottom:4px solid var(--border2);
+  box-shadow:0 3px 12px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.04);
+  position:relative;z-index:10;}
+#hud-top::before,#hud-top::after{content:'';position:absolute;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#8a7060,#3a2818);box-shadow:0 1px 3px rgba(0,0,0,0.8);}
+#hud-top::before{left:8px;}#hud-top::after{right:8px;}
+
+#char-card{display:flex;align-items:stretch;width:210px;height:62px;background:#f0e8d0;
+  border-radius:4px;overflow:hidden;cursor:pointer;border:3px solid var(--border2);flex-shrink:0;
+  box-shadow:2px 2px 8px rgba(0,0,0,0.6);transition:border-color 0.2s,box-shadow 0.2s;}
+#char-card:hover{border-color:var(--accent);box-shadow:2px 2px 12px rgba(200,134,10,0.4);}
+#char-portrait{width:62px;background:#c8b090;display:flex;align-items:center;justify-content:center;
+  font-size:26px;flex-shrink:0;border-right:2px solid #a89070;}
+#char-text{flex:1;padding:7px 9px;display:flex;flex-direction:column;justify-content:center;gap:3px;
+  background:linear-gradient(135deg,#f0e8d0,#e0d0b0);}
+#char-name{font-size:9px;color:#2a1808;font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:0.5px;line-height:1.3;}
+#char-age{font-size:10px;color:#5a3820;}
+
+#date-block{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;}
+#date-display{font-family:'Oswald',sans-serif;font-size:24px;font-weight:700;color:var(--accent);
+  letter-spacing:3px;text-shadow:0 0 20px rgba(200,134,10,0.5),1px 1px 0 rgba(0,0,0,0.8);}
+#speed-btns{display:flex;gap:5px;}
+.speed-btn{width:44px;height:22px;border:2px solid var(--border2);
+  background:linear-gradient(180deg,#2a1e10,#1a1208);color:var(--dim);
+  border-radius:3px;cursor:pointer;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;transition:0.15s;}
+.speed-btn.active{border-color:var(--accent);color:var(--accent);
+  background:linear-gradient(180deg,#3a2410,#201408);box-shadow:0 0 8px rgba(200,134,10,0.3);}
+.speed-btn:hover:not(.active){color:var(--text);border-color:#8a7040;}
+
+#top-right{display:flex;align-items:center;gap:24px;}
+#money-display{font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;color:var(--gold);
+  text-shadow:1px 1px 0 rgba(0,0,0,0.8),0 0 20px rgba(212,160,23,0.4);display:flex;align-items:center;gap:5px;}
+#money-delta{font-size:13px;font-weight:400;font-family:'Share Tech Mono',monospace;color:#6aaa50;opacity:0;transition:opacity 0.1s;}
+#cycle-count{font-family:'Oswald',sans-serif;font-size:13px;color:var(--dim);letter-spacing:2px;}
+
+#pause-btn{position:fixed;top:96px;right:14px;z-index:200;width:38px;height:38px;
+  border:2px solid var(--border2);background:linear-gradient(180deg,#2a1e10,#1a1208);color:var(--dim);
+  border-radius:4px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;
+  transition:0.15s;box-shadow:2px 2px 0 rgba(0,0,0,0.5);}
+#pause-btn:hover{border-color:var(--accent);color:var(--accent);}
+#pause-btn.paused{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(212,160,23,0.3),2px 2px 0 rgba(0,0,0,0.5);}
+#pause-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:none;
+  align-items:center;justify-content:center;z-index:150;pointer-events:none;}
+#pause-overlay.show{display:flex;}
+#pause-label{font-family:'Oswald',sans-serif;font-size:36px;font-weight:700;color:var(--gold);
+  letter-spacing:8px;text-shadow:0 0 40px rgba(212,160,23,0.6),2px 2px 0 rgba(0,0,0,0.8);pointer-events:none;}
+
+#main-wrap{flex:1;display:flex;overflow:hidden;position:relative;}
+#game-area{flex:1;position:relative;overflow:hidden;
+  background:repeating-linear-gradient(90deg,transparent 0px,transparent 58px,rgba(0,0,0,0.15) 58px,rgba(0,0,0,0.15) 62px),
+             repeating-linear-gradient(180deg,transparent 0px,transparent 28px,rgba(0,0,0,0.08) 28px,rgba(0,0,0,0.08) 30px),
+             linear-gradient(180deg,#2a1e10 0%,#1e1608 60%,#161008 100%);}
+#game-area::after{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,0.5) 100%);
+  pointer-events:none;z-index:5;}
+
+.station{position:absolute;overflow:visible;width:80px;height:80px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font-family:'Oswald',sans-serif;font-size:10px;font-weight:600;
+  flex-direction:column;gap:3px;letter-spacing:1px;z-index:10;}
+.station::before{display:none;}
+#station-red{background:transparent;border:none;box-shadow:none;z-index:100;}
+#station-red .st-sublabel,#station-red{color:transparent;}
+#station-red-sprite{position:absolute;display:none;image-rendering:pixelated;z-index:11;pointer-events:none;
+  width:230px!important;height:230px!important;transform:translate(-72px,-72px);}
+.worker-station-sprite{position:absolute;display:none;image-rendering:pixelated;z-index:12;pointer-events:none;
+  width:200px!important;height:200px!important;}
+.worker-blue-sprite{position:absolute;display:none;image-rendering:pixelated;z-index:12;pointer-events:none;
+  width:200px!important;height:200px!important;}
+#station-blue-sprite{position:absolute;display:block;image-rendering:pixelated;z-index:11;pointer-events:none;
+  width:230px!important;height:230px!important;transform:translate(-72px,-72px);}
+#station-blue{background:transparent;border:none;box-shadow:none;}
+#station-yellow{background:repeating-linear-gradient(45deg,transparent,transparent 4px,rgba(0,0,0,0.08) 4px,rgba(0,0,0,0.08) 8px),
+  linear-gradient(180deg,#2a2008,#1a1405);border:3px solid #806018;color:#c09820;position:absolute;
+  box-shadow:0 0 16px rgba(192,152,32,0.4),inset 0 0 20px rgba(192,152,32,0.1),2px 2px 0 rgba(0,0,0,0.4);}
+#station-green2{position:absolute;width:80px;height:80px;border-radius:4px;
+  background:linear-gradient(180deg,#1a2a3a,#0e1520);border:3px solid #3a6080;
+  color:#60a0d0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:3px;font-family:'Oswald',sans-serif;font-size:9px;font-weight:600;
+  letter-spacing:1px;text-align:center;
+  box-shadow:0 0 14px rgba(60,96,128,0.35),2px 2px 0 rgba(0,0,0,0.4);z-index:10;overflow:visible;}
+#station-orange2{position:absolute;width:80px;height:80px;border-radius:4px;
+  background:linear-gradient(180deg,#2a1a3a,#150e22);border:3px solid #6a3aa0;
+  color:#a070d0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:3px;font-family:'Oswald',sans-serif;font-size:9px;font-weight:600;
+  letter-spacing:1px;text-align:center;
+  box-shadow:0 0 14px rgba(106,58,160,0.35),2px 2px 0 rgba(0,0,0,0.4);z-index:10;overflow:visible;}
+
+.prog-wrap{position:absolute;top:-34px;left:50%;transform:translateX(-50%);width:90px;height:8px;z-index:250;}
+#prog-red{top:30px;left:-20px;z-index:960;}
+#prog-blue{top:-70px;left:30px;z-index:60;}
+#prog-green2{top:-28px;left:50%;transform:translateX(-50%);}
+#prog-orange2{top:-28px;left:50%;transform:translateX(-50%);}
+.prog-wrap.show{opacity:1;}
+.prog-fill{height:100%;width:0%;border-radius:1px;}
+#fill-red{background:repeating-linear-gradient(90deg,#c03010 0px,#e05020 4px,#c03010 8px);box-shadow:0 0 6px #c03010;}
+#fill-blue{background:repeating-linear-gradient(90deg,#2050a0 0px,#4080c0 4px,#2050a0 8px);box-shadow:0 0 6px #2050a0;}
+#fill-green2{background:repeating-linear-gradient(90deg,#2a5080 0px,#4a90c0 4px,#2a5080 8px);box-shadow:0 0 6px #4a90c0;}
+#fill-orange2{background:repeating-linear-gradient(90deg,#5a2a80 0px,#8050b0 4px,#5a2a80 8px);box-shadow:0 0 6px #8050b0;}
+.st-sublabel{font-size:8px;opacity:0.5;font-family:'Share Tech Mono',monospace;letter-spacing:0;}
+
+/* ── ESTEIRAS FORD 1913 ── */
+/* CORREÇÃO BUG 1: position:fixed com coordenadas calculadas via JS para não mudar de tamanho */
+#ford-belt-area{display:none;flex-direction:column;gap:14px;padding:10px 20px 10px;
+  position:fixed;overflow-y:auto;z-index:6;}
+#ford-belt-area.active{display:flex;}
+.ford-belt-wrap{position:relative;width:100%;height:220px;border-radius:6px;overflow:hidden;
+  border:3px solid var(--border2);box-shadow:0 0 18px rgba(0,0,0,0.6);}
+.ford-belt-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;
+  image-rendering:pixelated;z-index:1;}
+.ford-belt-workers{position:absolute;top:0;left:0;width:100%;height:100%;z-index:2;
+  pointer-events:none;overflow:hidden;}
+.ford-belt-worker{position:absolute;bottom:0;image-rendering:pixelated;height:200px;width:auto;}
+.ford-belt-items{position:absolute;top:0;left:0;width:100%;height:100%;z-index:3;
+  pointer-events:none;overflow:hidden;}
+.ford-belt-item{position:absolute;image-rendering:pixelated;height:32%;width:auto;
+  top:50%;transform:translateY(-50%);}
+.ford-belt-label{position:absolute;top:5px;left:10px;font-family:'Oswald',sans-serif;font-size:10px;
+  font-weight:700;color:var(--accent);letter-spacing:2px;z-index:8;
+  text-shadow:1px 1px 0 rgba(0,0,0,0.9),0 0 8px rgba(0,0,0,0.8);}
+.ford-belt-earn{position:absolute;top:5px;right:10px;font-family:'Share Tech Mono',monospace;
+  font-size:9px;color:var(--gold);z-index:8;opacity:0.9;
+  text-shadow:1px 1px 0 rgba(0,0,0,0.9);}
+.ford-belt-progress{position:absolute;bottom:0;left:0;height:4px;width:0%;
+  background:repeating-linear-gradient(90deg,var(--gold) 0px,#ffe060 6px,var(--gold) 12px);
+  transition:none;z-index:9;}
+
+.worker{position:absolute;width:28px;height:28px;border-radius:50%;
+  transform:translate(-50%,-50%);z-index:20;pointer-events:none;image-rendering:pixelated;}
+.worker.sprite-walking{width:200px!important;height:200px!important;border-radius:0;
+  background:transparent!important;box-shadow:none!important;transform:translate(-90px,-90px);}
+
+.smoke-puff{position:absolute;border-radius:50%;
+  background:radial-gradient(circle,rgba(180,170,160,0.75),transparent 70%);
+  pointer-events:none;z-index:30;animation:smoke-rise 1.8s ease-out forwards;}
+@keyframes smoke-rise{
+  0%{opacity:0.8;transform:translate(-50%,-50%) scale(0.3);}
+  40%{opacity:0.6;transform:translate(-50%,-120%) scale(1);}
+  100%{opacity:0;transform:translate(-50%,-220%) scale(1.8);}
+}
+.spark-particle{position:absolute;pointer-events:none;z-index:31;
+  animation:spark-fly var(--dur,0.6s) ease-out forwards;
+  width:var(--sz,4px);height:var(--sz,4px);border-radius:50%;
+  background:var(--col,#ffe060);box-shadow:0 0 4px var(--col,#ffe060);}
+@keyframes spark-fly{
+  0%{opacity:1;transform:translate(0,0) scale(1);}
+  100%{opacity:0;transform:translate(var(--tx,0px),var(--ty,-20px)) scale(0.2);}
+}
+.money-pop{position:absolute;font-family:'Oswald',sans-serif;font-size:16px;font-weight:700;
+  color:var(--gold);text-shadow:1px 1px 0 rgba(0,0,0,0.8),0 0 10px rgba(212,160,23,0.6);
+  pointer-events:none;z-index:100;animation:rise 1.2s ease-out forwards;}
+.expense-pop{position:absolute;font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;
+  color:#e04020;text-shadow:1px 1px 0 rgba(0,0,0,0.8);
+  pointer-events:none;z-index:100;animation:rise 1.4s ease-out forwards;}
+@keyframes rise{0%{opacity:1;transform:translate(-50%,0);}100%{opacity:0;transform:translate(-50%,-65px);}}
+
+#hud-bottom{height:66px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;gap:16px;
+  background:repeating-linear-gradient(90deg,transparent 0px,transparent 22px,rgba(0,0,0,0.07) 22px,rgba(0,0,0,0.07) 24px),
+             linear-gradient(180deg,#1c1206 0%,#2e1e0c 100%);
+  border-top:4px solid var(--border2);box-shadow:0 -3px 12px rgba(0,0,0,0.7);
+  position:relative;z-index:10;}
+#hud-bottom::before,#hud-bottom::after{content:'';position:absolute;top:50%;transform:translateY(-50%);
+  width:10px;height:10px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#8a7060,#3a2818);box-shadow:0 1px 3px rgba(0,0,0,0.8);}
+#hud-bottom::before{left:8px;}#hud-bottom::after{right:8px;}
+
+#bottom-left{display:flex;align-items:center;gap:10px;flex:1;}
+.team-label{font-family:'Oswald',sans-serif;font-size:11px;color:var(--dim);letter-spacing:2px;white-space:nowrap;}
+.worker-badge{width:22px;height:22px;border-radius:50%;opacity:0.2;border:2px solid transparent;transition:opacity 0.3s,box-shadow 0.3s;}
+.worker-badge.hired{opacity:1;}
+#bottom-center{display:flex;flex-direction:column;align-items:center;gap:5px;}
+#expense-label{font-size:10px;color:#c04020;letter-spacing:1px;font-family:'Oswald',sans-serif;white-space:nowrap;}
+#event-btn{background:linear-gradient(180deg,#2a1e10,#1a1208);border:2px solid var(--border2);
+  color:var(--steam);height:34px;padding:0 18px;border-radius:4px;cursor:pointer;
+  font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:1.5px;
+  transition:0.2s;box-shadow:2px 2px 0 rgba(0,0,0,0.4);white-space:nowrap;}
+#event-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);}
+#bottom-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+#hire-info{font-size:10px;color:var(--dim);white-space:nowrap;font-family:'Share Tech Mono',monospace;}
+#melhorias-btn{background:linear-gradient(180deg,#2a1e10,#1a1208);
+  border:2px solid var(--accent);color:var(--accent);height:34px;padding:0 18px;
+  border-radius:4px;cursor:pointer;font-family:'Oswald',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1.5px;transition:0.2s;
+  box-shadow:2px 2px 0 rgba(0,0,0,0.4),0 0 10px rgba(200,134,10,0.15);white-space:nowrap;}
+#melhorias-btn:hover{box-shadow:0 0 18px rgba(200,134,10,0.35),2px 2px 0 rgba(0,0,0,0.4);transform:translateY(-1px);}
+#melhorias-btn.open{background:linear-gradient(180deg,#3a2810,#261808);border-color:var(--gold);color:var(--gold);}
+
+#side-panel{width:0;overflow:hidden;transition:width 0.3s ease;
+  background:repeating-linear-gradient(180deg,transparent 0px,transparent 30px,rgba(0,0,0,0.06) 30px,rgba(0,0,0,0.06) 32px),
+             linear-gradient(180deg,#1e1608,#160e04);
+  border-left:3px solid var(--border2);display:flex;flex-direction:column;flex-shrink:0;position:relative; z-index:9;}
+#side-panel.open{width:240px;}
+#side-panel-inner{width:240px;padding:16px 12px;display:flex;flex-direction:column;gap:8px;
+  overflow-y:auto;height:100%;}
+.side-title{font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;letter-spacing:3px;
+  color:var(--accent);padding-bottom:8px;border-bottom:1px solid var(--border2);
+  margin-bottom:4px;text-align:center;}
+.side-btn{width:100%;padding:10px 8px;background:linear-gradient(180deg,#2a1e10,#1a1208);
+  border:2px solid var(--border2);border-radius:5px;color:var(--text);cursor:pointer;
+  font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;text-align:left;
+  transition:0.18s;box-shadow:2px 2px 0 rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.03);
+  display:flex;flex-direction:column;gap:2px;}
+.side-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);
+  box-shadow:0 0 10px rgba(200,134,10,0.2),2px 2px 0 rgba(0,0,0,0.4);transform:translateY(-1px);}
+.side-btn:disabled{opacity:0.4;cursor:not-allowed;filter:grayscale(0.6);}
+.side-btn .btn-label{font-size:12px;}
+.side-btn .btn-cost{font-size:9px;color:var(--gold);font-family:'Share Tech Mono',monospace;}
+.side-btn .btn-lock{font-size:9px;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+#btn-contratar{border-color:#3a6028;}
+#btn-contratar:hover:not(:disabled){border-color:#6aaa50;color:#6aaa50;
+  box-shadow:0 0 10px rgba(106,170,80,0.2),2px 2px 0 rgba(0,0,0,0.4);}
+.side-divider{height:1px;background:var(--border);margin:4px 0;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);
+  display:none;align-items:center;justify-content:center;z-index:500;}
+.modal-overlay.open{display:flex;}
+.close-x{position:absolute;top:10px;right:12px;width:28px;height:28px;border-radius:3px;
+  border:2px solid var(--border2);background:linear-gradient(180deg,#2a1e10,#1a1208);
+  color:var(--dim);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:0.15s;z-index:10;box-shadow:2px 2px 0 rgba(0,0,0,0.4);}
+.close-x:hover{border-color:var(--rust);color:#e04020;}
+
+#char-modal-box{width:min(820px,92vw);height:min(480px,88vh);
+  background:linear-gradient(135deg,#1e1408,#160e04);border:3px solid var(--border2);
+  border-radius:8px;display:flex;overflow:hidden;position:relative;
+  box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);}
+#char-modal-img{
+  width:36%;
+  flex-shrink:0;
+  background:linear-gradient(180deg,#c8b090,#a89070);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  border-right:3px solid var(--border2);
+}
+
+#char-modal-img img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  image-rendering:auto;
+}
+#char-modal-body{flex:1;padding:32px 28px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+#char-modal-name{font-family:'Oswald',sans-serif;font-size:20px;font-weight:700;color:var(--text);letter-spacing:1px;}
+#char-modal-ageline{font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+.char-bio{font-size:12px;line-height:1.85;color:#b0a080;margin-top:8px;font-family:'IM Fell English',serif;}
+.char-bio p{margin-bottom:10px;}
+.bio-placeholder{font-size:11px;color:var(--dim);font-style:italic;font-family:'Share Tech Mono',monospace;}
+
+.prod-modal-box{width:min(560px,92vw);max-height:min(520px,92vh);
+  background:linear-gradient(135deg,#1e1408,#160e04);border:3px solid var(--border2);
+  border-radius:8px;display:flex;flex-direction:column;overflow:hidden;position:relative;
+  box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);}
+.prod-modal-body{flex:1;padding:24px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
+.prod-modal-title{font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;color:var(--accent);
+  letter-spacing:2px;border-bottom:1px solid var(--border2);padding-bottom:8px;}
+
+.assign-block{background:rgba(0,0,0,0.25);border:1px solid var(--border2);border-radius:4px;
+  padding:10px 12px;display:flex;flex-direction:column;gap:8px;}
+.assign-block-title{font-family:'Oswald',sans-serif;font-size:10px;font-weight:700;
+  color:var(--dim);letter-spacing:2px;}
+.toggle-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.wtoggle{width:26px;height:26px;border-radius:50%;border:2px solid #3a2810;background:#1a1208;
+  cursor:pointer;transition:0.15s;display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-family:'Oswald',sans-serif;font-weight:700;color:var(--dim);opacity:0.3;}
+.wtoggle.avail{opacity:0.5;border-color:var(--border2);}
+.wtoggle.on{opacity:1;border-color:var(--gold);box-shadow:0 0 6px rgba(212,160,23,0.4);}
+.assign-note-text{font-size:9px;color:var(--dim);font-family:'Share Tech Mono',monospace;}
+
+#bankruptcy-warning{position:fixed;top:110px;left:50%;transform:translateX(-50%);z-index:350;
+  padding:10px 16px;border-radius:6px;border:2px solid var(--rust);background:rgba(176,64,16,0.95);
+  color:#fff;font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1px;
+  box-shadow:0 0 18px rgba(176,64,16,0.35);}
+
+.upgrade-block{display:flex;flex-direction:column;gap:6px;}
+.upgrade-row{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.2);
+  border-radius:4px;padding:8px 10px;border:1px solid var(--border);}
+.upgrade-info{flex:1;}
+.upgrade-name{font-family:'Oswald',sans-serif;font-size:10px;font-weight:600;color:var(--text);letter-spacing:0.5px;}
+.upgrade-stat{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);margin-top:2px;}
+.upgrade-buy{background:linear-gradient(180deg,#2a1e10,#1a1208);border:2px solid var(--border2);
+  border-radius:4px;color:var(--gold);cursor:pointer;font-family:'Oswald',sans-serif;
+  font-size:10px;font-weight:700;padding:5px 10px;white-space:nowrap;transition:0.15s;
+  box-shadow:1px 1px 0 rgba(0,0,0,0.4);}
+.upgrade-buy:hover:not(:disabled){border-color:var(--gold);box-shadow:0 0 8px rgba(212,160,23,0.3),1px 1px 0 rgba(0,0,0,0.4);}
+.upgrade-buy:disabled{opacity:0.35;cursor:not-allowed;}
+
+#event-modal-box{width:min(560px,88vw);max-height:70vh;
+  background:linear-gradient(135deg,#1e1408,#160e04);border:3px solid var(--border2);
+  border-radius:8px;padding:32px 28px 28px;overflow-y:auto;position:relative;
+  box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);}
+.modal-title{font-family:'Oswald',sans-serif;font-size:16px;font-weight:700;color:var(--accent);
+  letter-spacing:3px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border2);}
+.modal-body{font-size:12px;line-height:1.9;color:#b0a080;font-family:'IM Fell English',serif;}
+.modal-body p{margin-bottom:10px;}
+
+#gameover{position:fixed;inset:0;background:rgba(0,0,0,0.9);
+  display:none;align-items:center;justify-content:center;z-index:900;}
+#gameover.show{display:flex;}
+#gameover-box{background:linear-gradient(180deg,#1e0a04,#120804);border:3px solid var(--rust);
+  border-radius:8px;padding:44px 64px;text-align:center;
+  box-shadow:0 0 60px rgba(160,42,16,0.5),4px 4px 0 rgba(0,0,0,0.5);}
+#gameover-box h2{font-family:'Oswald',sans-serif;font-size:30px;font-weight:700;color:#e04020;
+  margin-bottom:12px;letter-spacing:4px;text-shadow:0 0 20px rgba(200,60,20,0.5);}
+#gameover-box p{font-size:13px;color:var(--dim);margin-bottom:28px;line-height:1.7;font-family:'IM Fell English',serif;}
+#gameover-box button{background:linear-gradient(180deg,#6a1808,#3a0c04);border:2px solid var(--rust);
+  color:#e06040;font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;
+  padding:12px 32px;border-radius:4px;cursor:pointer;letter-spacing:3px;
+  box-shadow:2px 2px 0 rgba(0,0,0,0.5);transition:0.2s;}
+#gameover-box button:hover{background:linear-gradient(180deg,#8a2010,#5a100a);}
+
+.event-hist-overlay{position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.85);
+  display:none;align-items:center;justify-content:center;z-index:999999;}
+.event-hist-box{background:var(--panel);border:2px solid var(--border2);padding:30px;
+  max-width:520px;width:90%;border-radius:4px;box-shadow:0 0 25px rgba(0,0,0,0.9);text-align:center;}
+.event-hist-title{font-family:'Oswald',sans-serif;color:var(--gold);margin-bottom:15px;
+  letter-spacing:1px;font-size:24px;}
+.event-hist-body{font-family:'Share Tech Mono',monospace;color:var(--text);margin-bottom:10px;
+  font-size:14px;line-height:1.6;}
+.event-hist-cost{font-family:'Share Tech Mono',monospace;color:var(--gold);
+  font-size:12px;margin-bottom:20px;opacity:0.8;}
+.event-hist-btns{display:flex;gap:15px;justify-content:center;flex-wrap:wrap;}
+.event-hist-btn-pass{background:var(--border);border:1px solid var(--border2);color:var(--text);
+  font-family:'Share Tech Mono',monospace;padding:12px 24px;cursor:pointer;font-size:13px;border-radius:2px;}
+.event-hist-btn-act{background:var(--accent);border:1px solid var(--gold);color:#fff;
+  font-family:'Share Tech Mono',monospace;padding:12px 24px;cursor:pointer;font-size:13px;
+  border-radius:2px;font-weight:bold;}
+.event-hist-btn-pass:hover{border-color:var(--accent);color:var(--accent);}
+.event-hist-btn-act:hover{background:var(--gold);}
+
+/* ══════════════════════════════════════════════
+   MENU PRINCIPAL
+══════════════════════════════════════════════ */
+#main-menu{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  background:
+    repeating-linear-gradient(90deg,transparent 0px,transparent 58px,rgba(0,0,0,0.15) 58px,rgba(0,0,0,0.15) 62px),
+    repeating-linear-gradient(180deg,transparent 0px,transparent 28px,rgba(0,0,0,0.08) 28px,rgba(0,0,0,0.08) 30px),
+    radial-gradient(ellipse at center,rgba(0,0,0,0.1) 0%,rgba(0,0,0,0.65) 100%),
+    linear-gradient(180deg,#2a1e10 0%,#1e1608 60%,#161008 100%);
+  font-family:'Share Tech Mono',monospace;}
+#main-menu.hidden{display:none;}
+
+#menu-panel{width:min(480px,90vw);background:linear-gradient(135deg,#1e1408,#160e04);
+  border:3px solid var(--border2);border-radius:8px;padding:40px 36px 32px;
+  box-shadow:0 0 90px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);
+  display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;}
+#menu-panel::before,#menu-panel::after{content:'';position:absolute;width:10px;height:10px;border-radius:50%;
+  top:12px;background:radial-gradient(circle at 35% 35%,#8a7060,#3a2818);box-shadow:0 1px 3px rgba(0,0,0,0.8);}
+#menu-panel::before{left:12px;}#menu-panel::after{right:12px;}
+
+#menu-eyebrow{font-size:10px;color:var(--dim);letter-spacing:4px;margin-bottom:4px;}
+#menu-title{font-family:'Oswald',sans-serif;font-size:30px;font-weight:700;color:var(--gold);
+  letter-spacing:4px;text-shadow:0 0 24px rgba(212,160,23,0.5),2px 2px 0 rgba(0,0,0,0.8);
+  margin-bottom:4px;text-align:center;}
+#menu-subtitle{font-size:11px;color:var(--accent);letter-spacing:2px;margin-bottom:26px;text-align:center;}
+
+.menu-btn{width:100%;padding:13px 16px;background:linear-gradient(180deg,#2a1e10,#1a1208);
+  border:2px solid var(--border2);border-radius:5px;color:var(--text);cursor:pointer;
+  font-family:'Oswald',sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;
+  transition:0.18s;box-shadow:2px 2px 0 rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.03);
+  margin-bottom:10px;text-align:center;}
+.menu-btn:hover{border-color:var(--accent);color:var(--accent);
+  box-shadow:0 0 12px rgba(200,134,10,0.25),2px 2px 0 rgba(0,0,0,0.4);transform:translateY(-1px);}
+.menu-btn.primary{border-color:var(--gold);color:var(--gold);
+  box-shadow:0 0 16px rgba(212,160,23,0.2),2px 2px 0 rgba(0,0,0,0.4);}
+.menu-btn.primary:hover{box-shadow:0 0 22px rgba(212,160,23,0.4),2px 2px 0 rgba(0,0,0,0.4);}
+.menu-row{display:flex;gap:10px;width:100%;}
+.menu-row .menu-btn{margin-bottom:10px;}
+
+#menu-file-input{display:none;}
+
+/* Sub-telas (tutorial, creditos, midias, finais) */
+.menu-subscreen{position:fixed;inset:0;z-index:1010;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.7);font-family:'Share Tech Mono',monospace;}
+.menu-subscreen.open{display:flex;}
+.menu-sub-box{width:min(600px,90vw);max-height:80vh;background:linear-gradient(135deg,#1e1408,#160e04);
+  border:3px solid var(--border2);border-radius:8px;padding:30px 28px;overflow-y:auto;position:relative;
+  box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);}
+.menu-sub-title{font-family:'Oswald',sans-serif;font-size:17px;font-weight:700;color:var(--accent);
+  letter-spacing:3px;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border2);}
+.menu-sub-body{font-size:12px;line-height:1.9;color:#b0a080;font-family:'IM Fell English',serif;}
+.menu-sub-body p{margin-bottom:12px;}
+.menu-sub-body a{color:var(--gold);}
+.menu-sub-body strong{color:var(--accent);}
+
+/* Lista de finais */
+.ending-entry{display:flex;align-items:center;gap:12px;padding:12px 10px;border-bottom:1px solid var(--border);
+  font-family:'Share Tech Mono',monospace;}
+.ending-entry:last-child{border-bottom:none;}
+.ending-icon{font-size:18px;width:28px;text-align:center;flex-shrink:0;}
+.ending-info{flex:1;}
+.ending-name{font-size:12px;font-weight:600;font-family:'Oswald',sans-serif;letter-spacing:1px;}
+.ending-name.locked{color:var(--dim);}
+.ending-name.unlocked{color:var(--gold);}
+.ending-desc{font-size:10px;color:var(--dim);margin-top:2px;}
+
+/* Lista de midias */
+.media-entry{padding:8px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.media-entry:last-child{border-bottom:none;}
+.media-entry a{color:var(--gold);text-decoration:none;}
+.media-entry a:hover{text-decoration:underline;}
+.media-tag{font-size:9px;color:var(--dim);letter-spacing:1px;display:block;margin-bottom:2px;}
+
+/* Menu de pausa (substitui overlay simples) */
+#pause-menu-box{display:none;flex-direction:column;align-items:center;gap:10px;
+  background:linear-gradient(135deg,#1e1408,#160e04);border:3px solid var(--border2);border-radius:8px;
+  padding:30px 34px;box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);
+  pointer-events:auto;width:min(320px,86vw);}
+#pause-menu-box.show{display:flex;}
+#pause-overlay.show{flex-direction:column;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ MENU PRINCIPAL ═══════════ -->
+<div id="main-menu">
+  <div id="menu-panel">
+    <div id="menu-eyebrow">SEGUNDA REVOLUÇÃO INDUSTRIAL</div>
+    <div id="menu-title">P.M.C.</div>
+    <div id="menu-subtitle">Birmingham, 1877</div>
+
+    <button class="menu-btn primary" onclick="menuStartNewGame()">▶ INICIAR JOGO</button>
+
+    <div class="menu-row">
+      <button class="menu-btn" style="margin-bottom:0;" onclick="menuTriggerLoad()">📂 CARREGAR</button>
+      <button class="menu-btn" style="margin-bottom:0;" onclick="menuSaveButtonClick()">💾 SALVAR</button>
+    </div>
+    <input type="file" id="menu-file-input" accept=".json" onchange="menuHandleFileLoad(event)">
+
+    <div style="height:10px;"></div>
+
+    <button class="menu-btn" onclick="openMenuSub('tutorial-screen')">📖 TUTORIAL</button>
+    <button class="menu-btn" onclick="openMenuSub('finais-screen')">🏁 FINAIS DESBLOQUEADOS</button>
+    <button class="menu-btn" onclick="openMenuSub('midias-screen')">🔗 MÍDIAS &amp; FONTES</button>
+    <button class="menu-btn" onclick="openMenuSub('creditos-screen')">✒ CRÉDITOS</button>
+  </div>
+</div>
+
+<!-- ═══════════ TUTORIAL ═══════════ -->
+<div class="menu-subscreen" id="tutorial-screen">
+  <div class="menu-sub-box">
+    <button class="close-x" onclick="closeMenuSub('tutorial-screen')">✕</button>
+    <div class="menu-sub-title">📖 COMO JOGAR</div>
+    <div class="menu-sub-body">
+      <p><strong>O objetivo:</strong> Você é Joseph Williams Jones, herdeiro de uma pequena fábrica de peças mecânicas em 1877. Sua missão é guiar a fábrica através de mais de 50 anos de história, até a Crise de 1929, tomando decisões que vão moldar seu destino — e o de seus operários. LEMBRE-SE: Para o contexto geral, clique em registros no canto inferior direito da tela.</p>
+
+      <p><strong>Produção:</strong> Contrate operários no painel de MELHORIAS. Cada operário percorre as estações de trabalho automaticamente, processando matéria-prima em produtos que são entregues na estação de DESPACHO em troca de dinheiro (£).</p>
+
+      <p><strong>Estações e upgrades:</strong> Cada linha de produção tem etapas (ex: Forja → Bigorna). Você pode investir dinheiro para reduzir o tempo de cada etapa, aumentando o ritmo de produção.</p>
+
+      <p><strong>Despesas:</strong> A cada estação do ano, sua fábrica paga despesas fixas, que aumentam com mais operários e certas tecnologias. Fique atento ao saldo — ficar no vermelho por dois anos consecutivos leva à falência.</p>
+
+      <p><strong>Eventos históricos:</strong> Conforme os anos avançam, eventos reais da Revolução Industrial vão aparecer (eletrificação, automóveis, aviação, a Primeira Guerra, direitos trabalhistas...). Suas escolhas nesses momentos definem que tipo de industrial Joseph se torna — e qual final você vai alcançar.</p>
+
+      <p><strong>Velocidade:</strong> Use os botões 1×, 5× e 10× para acelerar a passagem do tempo. Pause a qualquer momento pelo botão ⏸ no topo.</p>
+
+      <p><strong>Finais:</strong> O jogo acaba automaticamente em 1929, nesse ano você descobrirá o seu destino. Existem 8 finais possíveis, definidos pelas suas decisões ao longo do jogo. Desbloqueie todos jogando de formas diferentes — confira seu progresso em "Finais Desbloqueados" no menu.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ FINAIS DESBLOQUEADOS ═══════════ -->
+<div class="menu-subscreen" id="finais-screen">
+  <div class="menu-sub-box">
+    <button class="close-x" onclick="closeMenuSub('finais-screen')">✕</button>
+    <div class="menu-sub-title">🏁 FINAIS DESBLOQUEADOS</div>
+    <div class="menu-sub-body" id="finais-list-container"></div>
+  </div>
+</div>
+
+<!-- ═══════════ MÍDIAS & FONTES ═══════════ -->
+<div class="menu-subscreen" id="midias-screen">
+  <div class="menu-sub-box">
+    <button class="close-x" onclick="closeMenuSub('midias-screen')">✕</button>
+    <div class="menu-sub-title">🔗 MÍDIAS &amp; FONTES HISTÓRICAS</div>
+    <div class="menu-sub-body" id="midias-list-container"></div>
+  </div>
+</div>
+
+<!-- ═══════════ CRÉDITOS ═══════════ -->
+<div class="menu-subscreen" id="creditos-screen">
+  <div class="menu-sub-box">
+    <button class="close-x" onclick="closeMenuSub('creditos-screen')">✕</button>
+    <div class="menu-sub-title">✒ CRÉDITOS</div>
+    <div class="menu-sub-body">
+      <p><strong>P.M.C.</strong><br>Um jogo de simulação industrial ambientado na Segunda Revolução Industrial.</p>
+      <p>Desenvolvido como projeto independente, com pesquisa histórica baseada em fontes públicas listadas na seção de Mídias. Feito por Gabriel Luzardo de Souza, Thiago Zhou, Victor dos Santos e MAteus Campos, todos do segundo ano do ensino médio. &amp; Fontes.</p>
+      <p style="margin-top:18px;color:var(--dim);font-size:10px;">Versão 1.0</p>
+    </div>
+  </div>
+</div>
+
+<img id="lampiao-esq" src="lampiao.png" style="position:fixed;top:90px;left:250px;width:45px;height:auto;z-index:999;pointer-events:none;">
+<img id="lampiao-dir" src="lampiao.png" style="position:fixed;top:90px;right:250px;width:45px;height:auto;z-index:999;pointer-events:none;">
+
+<!-- MODAL EVENTO 1879 -->
+<div id="evento-1879-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1879 — ILUMINAÇÃO ELÉTRICA</h2>
+    <p class="event-hist-body">Em 1879, Thomas Edison apresentou uma lâmpada elétrica prática, ajudando a substituir os lampiões a óleo nas fábricas e nas ruas. Isso trouxe mais segurança, menos fumaça e mais tempo de produção após o anoitecer.</p>
+    <p class="event-hist-cost">Custo da modernização: £300 (pode ficar no negativo)</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://operamundi.uol.com.br/hoje-na-historia/podcast-hoje-na-historia-1879-thomas-edison-inventa-a-lampada-eletrica/" target="_blank" rel="noopener noreferrer">Opera Mundi — Thomas Edison e a lâmpada elétrica</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1879(1)">Nada acontece</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1879(2)">Mudar para Lâmpadas — £300</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1899 -->
+<div id="evento-1899-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1899 — AUTOMÓVEIS</h2>
+    <p class="event-hist-body">No fim do século XIX, o automóvel a gasolina começou a sair do campo das invenções para entrar na produção real. O trabalho de Karl Benz virou referência para a indústria que mudaria o transporte e a fábrica inteira. (ATENÇÃO: Ao começar a produzir automoveis vocÊ deixa as produções atuais, e bloqueia a fábrica se um produto novo, tornando a sua fábrica focada em carros.)</p>
+    <p class="event-hist-cost">Custo da transição: £3000 (pode ficar no negativo)</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://www.ebsco.com/research-starters/history/karl-benz-patents-first-gasoline-powered-automobile" target="_blank" rel="noopener noreferrer">EBSCO — Karl Benz e o primeiro automóvel a gasolina</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1899(1)">Nada muda</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1899(2)">Virar Automóveis — £3000</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1888 -->
+<div id="evento-1888-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1888 — ELETRIFICAÇÃO</h2>
+    <p class="event-hist-body">A eletricidade começa a ganhar espaço na indústria. Eletrificar a fábrica significa reduzir tempo perdido, melhorar a iluminação e preparar o caminho para máquinas mais rápidas e eficientes.</p>
+    <p class="event-hist-cost">Custo da eletrificação: £1500 (pode ficar no negativo)</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://www.youtube.com/watch?v=mf_1oKZ4Wl8&t=74s" target="_blank" rel="noopener noreferrer">Vídeo sobre a história da eletricidade</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1888(1)">Não fazer nada</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1888(2)">Eletrificar a Fábrica — £1500</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1907 — AUTOMÓVEIS -->
+<div id="evento-1907-auto-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1907 — AUTOMÓVEIS</h2>
+    <p class="event-hist-body">A produção de automóveis cresce e passa a depender cada vez mais de peças padronizadas e matérias-primas como a borracha, usada em pneus e componentes de vedação. É o tipo de mudança que empurra a fábrica para a produção em série.</p>
+    <p class="event-hist-cost">Recompensa por ciclo: £200 → £300 · Despesa por estação: +£5</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://www.youtube.com/watch?v=x3yU-N_kVeg" target="_blank" rel="noopener noreferrer">Vídeo sobre borracha</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1907auto(1)">Manter como está</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1907auto(2)">Começar a produzir automóveis — £5000</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1907 — AVIÕES -->
+<div id="evento-1907-aviao-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1907 — ERA DA AVIAÇÃO</h2>
+    <p class="event-hist-body">A aviação ainda está nascendo, mas já abre uma nova fronteira tecnológica. Produzir aeronaves coloca a fábrica num setor inovador, ligado aos primeiros grandes voos e ao avanço da engenharia do começo do século XX.</p>
+    <p class="event-hist-cost">Custo da transição: £3000 (pode ficar no negativo) · Recompensa: £225/ciclo</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://14bis.com.br/" target="_blank" rel="noopener noreferrer">14 Bis — história da aviação</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1907aviao(1)">Não, obrigado</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1907aviao(2)">Fabricar Aviões — £3000</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1913 — LINHA FORD -->
+<div id="evento-1913-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1913 — MODELO FORD</h2>
+    <p class="event-hist-body">Henry Ford introduz a linha de montagem em série e a fábrica passa a produzir de forma muito mais rápida e padronizada. A partir daqui, a lógica industrial muda para sempre.</p>
+    <p class="event-hist-cost">A partir de agora, a produção é automática via esteiras.</p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-act" onclick="resolverEvento1913()">OK — ENTENDIDO</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1893 — INCÊNDIO LAMPIÃO -->
+<div id="evento-1893-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">INCIDENTE: INVERNO 1893</h2>
+    <p class="event-hist-body">Os lampiões a óleo ainda eram comuns no ambiente industrial, e isso deixava fábricas mais vulneráveis a acidentes noturnos. Um pequeno descuido podia virar um incêndio e causar grande prejuízo.</p>
+    <p class="event-hist-cost">Prejuízo: £550 · Perda de 1 operário (se houver mais de um)</p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-act" onclick="resolverEvento1893()">OK — ENTENDIDO</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1914 — GUERRA -->
+<div id="evento-1914-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO HISTÓRICO: 1914 — PRIMEIRA GUERRA MUNDIAL</h2>
+    <p class="event-hist-body">A guerra muda a economia europeia e aumenta a demanda por produção industrial em ritmo acelerado. Sua fábrica pode aproveitar esse momento de tensão e transformação histórica.</p>
+    <p class="event-hist-cost">Recompensa por ciclo aumentada: £225 → £400</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://www.youtube.com/watch?v=6P89N-WrnLk" target="_blank" rel="noopener noreferrer">Vídeo sobre a Primeira Guerra Mundial</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-act" onclick="resolverEvento1914()">ACEITAR CONTRATOS</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1915 — PRIMEIRA GUERRA -->
+<div id="evento-1915-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO: VERÃO 1915 — GRANDE GUERRA</h2>
+    <p class="event-hist-body" id="evento-1915-body">A guerra devastou a Europa. Os governos buscam fornecedores urgentes.</p>
+    <p class="event-hist-cost" id="evento-1915-cost"></p>
+    <div class="event-hist-btns" id="evento-1915-btns"></div>
+  </div>
+</div>
+
+<!-- MODAL EVENTO 1921 — DIREITOS TRABALHISTAS -->
+<div id="evento-1921-modal" class="event-hist-overlay">
+  <div class="event-hist-box">
+    <h2 class="event-hist-title">EVENTO: 1921 — DIREITOS TRABALHISTAS</h2>
+    <p class="event-hist-body">Movimentos operários ganham força na Europa e chegam à sua fábrica. Os trabalhadores exigem melhores condições; aceitar pesa no caixa, mas recusar também traz consequências para a produção.</p>
+    <p class="event-hist-cost">Aderir: £20000 · Despesas mensais +£50 permanentemente · Recusar: perde 3 workers de cada esteira ativa + esteiras ficam 10s mais lentas</p>
+    <p class="event-hist-body">
+      Fonte: <a href="https://www.youtube.com/watch?v=rP1siv_duBM" target="_blank" rel="noopener noreferrer">Vídeo sobre direito do trabalho</a>
+    </p>
+    <div class="event-hist-btns">
+      <button class="event-hist-btn-pass" onclick="resolverEvento1921(2)">Recusar — greve!</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1921(1)">Aderir — £20000</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud-top">
+  <div style="display:flex;align-items:center;gap:18px;">
+    <div id="char-card" onclick="openModal('char-modal')">
+      <div id="char-portrait">🎩</div>
+      <div id="char-text">
+        <div id="char-name">Joseph Williams Jones</div>
+        <div id="char-age">Idade: 21</div>
+      </div>
+    </div>
+    <div id="date-block">
+      <div id="date-display">Inverno 1877</div>
+      <div id="speed-btns">
+        <button class="speed-btn active" onclick="setSpeed(1)">1×</button>
+        <button class="speed-btn" onclick="setSpeed(5)">5×</button>
+        <button class="speed-btn" onclick="setSpeed(10)">10×</button>
+      </div>
+    </div>
+  </div>
+  <div id="top-right">
+    <div id="cycle-count">CICLOS: <span id="cycle-num">0</span></div>
+    <div id="money-display">£ <span id="money-value">10</span><span id="money-delta"></span></div>
+  </div>
+</div>
+
+<button id="pause-btn" onclick="togglePause()" title="Pausar / Retomar">⏸</button>
+<div id="pause-overlay">
+  <div id="pause-label">⏸ PAUSADO</div>
+  <div id="pause-menu-box">
+    <button class="menu-btn primary" style="margin-bottom:0;" onclick="resumeFromPauseMenu()">▶ CONTINUAR</button>
+    <button class="menu-btn" style="margin-bottom:0;" onclick="saveGameToFile()">💾 SALVAR</button>
+    <button class="menu-btn" style="margin-bottom:0;" onclick="confirmBackToMenu()">⏏ VOLTAR AO MENU</button>
+  </div>
+</div>
+<div id="bankruptcy-warning" style="display:none;"></div>
+
+<div id="main-wrap">
+  <div id="game-area">
+    <!-- ESTEIRAS FORD 1913 -->
+    <div id="ford-belt-area">
+      <div class="ford-belt-wrap" id="ford-belt-top">
+        <img class="ford-belt-bg" src="Esteira.png" alt=""/>
+        <div class="ford-belt-workers" id="ford-belt-top-workers"></div>
+        <div class="ford-belt-items" id="ford-belt-top-items"></div>
+        <div class="ford-belt-label" id="ford-belt-top-label">PEÇAS MECÂNICAS</div>
+        <div class="ford-belt-earn" id="ford-belt-top-earn">£25/ciclo</div>
+        <div class="ford-belt-progress" id="ford-belt-top-prog"></div>
+      </div>
+      <div class="ford-belt-wrap" id="ford-belt-bot" style="display:none;">
+        <img class="ford-belt-bg" src="Esteira.png" alt=""/>
+        <div class="ford-belt-workers" id="ford-belt-bot-workers"></div>
+        <div class="ford-belt-items" id="ford-belt-bot-items"></div>
+        <div class="ford-belt-label" id="ford-belt-bot-label">PEQUENOS MOTORES</div>
+        <div class="ford-belt-earn" id="ford-belt-bot-earn">£110/ciclo</div>
+        <div class="ford-belt-progress" id="ford-belt-bot-prog"></div>
+      </div>
+    </div>
+    <img id="station-red-sprite" src="" alt=""/>
+    <img id="station-blue-sprite" src="" alt=""/>
+    <div class="station" id="station-red">
+      <div class="prog-wrap" id="prog-red"><div class="prog-fill" id="fill-red"></div></div>
+      FORJA<span class="st-sublabel">ETAPA I</span>
+    </div>
+    <div class="station" id="station-blue">
+      <div class="prog-wrap" id="prog-blue"><div class="prog-fill" id="fill-blue"></div></div>
+      <span class="st-sublabel"></span>
+    </div>
+    <div class="station" id="station-yellow">
+      ENTREGA<span class="st-sublabel">DESPACHO</span>
+    </div>
+    <div class="station" id="station-green2">
+      <div class="prog-wrap" id="prog-green2"><div class="prog-fill" id="fill-green2"></div></div>
+      <span id="green2-main-label">AUTOMÓVEIS</span><span class="st-sublabel">ETAPA I</span>
+    </div>
+    <div class="station" id="station-orange2">
+      <div class="prog-wrap" id="prog-orange2"><div class="prog-fill" id="fill-orange2"></div></div>
+      <span id="orange2-main-label">AUTOMÓVEIS</span><span class="st-sublabel">ETAPA II</span>
+    </div>
+  </div>
+
+  <div id="side-panel">
+    <div id="side-panel-inner">
+      <div class="side-title">⚙ MELHORIAS</div>
+      <button class="side-btn" id="btn-contratar" onclick="tryHire()">
+        <span class="btn-label">+ CONTRATAR OPERÁRIO</span>
+        <span class="btn-cost" id="hire-cost-label">Custo: £50</span>
+      </button>
+      <div class="side-divider"></div>
+      <button class="side-btn" id="btn-pecas" onclick="openModal('pecas-modal')">
+        <span class="btn-label">🔩 PEÇAS MECÂNICAS</span>
+        <span class="btn-cost">Upgrades + operários</span>
+      </button>
+      <button class="side-btn" id="btn-motores" onclick="openModal('motores-modal')">
+        <span class="btn-label">⚙ PEQUENOS MOTORES</span>
+        <span class="btn-cost" id="motores-cost-label">£1000 — Desbloquear</span>
+        <span class="btn-lock" id="motores-lock-label">🔒 Bloqueado</span>
+      </button>
+      <button class="side-btn" id="btn-automoveis" onclick="openModal('automoveis-modal')" style="display:none;">
+        <span class="btn-label" id="btn-automoveis-label">🚗 AUTOMÓVEIS</span>
+        <span class="btn-cost" id="automoveis-cost-label">Linha ativa · £200/ciclo</span>
+      </button>
+        <button class="side-btn" id="btn-guerra" onclick="openModal('guerra-modal')" style="display:none;">
+        <span class="btn-label" id="btn-guerra-label">🔫 ARMAS DE FOGO</span>
+        <span class="btn-cost" id="guerra-cost-label">Upgrades da esteira</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="hud-bottom">
+  <div id="bottom-left"><span class="team-label">OPERÁRIOS:</span></div>
+  <div id="bottom-center">
+    <div id="expense-label">DESPESAS: -£<span id="exp-num">5</span>/ESTAÇÃO</div>
+    <button id="event-btn" onclick="openModal('event-modal')">⚙ REGISTROS</button>
+  </div>
+  <div id="bottom-right">
+    <div id="hire-info">VAGAS: <span id="slot-num">4</span>/4</div>
+    <button id="melhorias-btn" onclick="togglePanel()">⚙ MELHORIAS</button>
+  </div>
+</div>
+
+<!-- MODAL: CHARACTER -->
+<div class="modal-overlay" id="char-modal" onclick="bgClose(event,'char-modal')">
+  <div id="char-modal-box">
+    <button class="close-x" onclick="closeModal('char-modal')">✕</button>
+    <div id="char-modal-img">
+  <img src="Joseph.png" alt="Joseph Williams Jones">
+</div>
+    <div id="char-modal-body">
+      <div id="char-modal-name">Joseph Williams Jones</div>
+      <div id="char-modal-ageline">Idade: <span id="modal-age-val">21</span> anos · Nascido em 1835, Manchester</div>
+      <div class="char-bio">
+        <p>Nascido em 1856, na cidade de Birmingham, Joseph Williams Jones estava diante da Segunda Revolução Industrial. </p>
+        <p>Seu pai é um dono de fábrica sobre peças mecânicas que ele herda em 1877, o ano que o jogo começa.</p>
+        <p>Joseph é muito focado no trabalho e tem poucos amigos, todos eles relacioanos com seu trabalho na fábrica. Seu único objetivo é claro, se tornar o dono da maior fábrica da Inglaterra e aproveitar todas as oportunidades que a segunda revolução industrial pode ofereçer.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PEÇAS MECÂNICAS -->
+<div class="modal-overlay" id="pecas-modal" onclick="bgClose(event,'pecas-modal')">
+  <div class="prod-modal-box">
+    <button class="close-x" onclick="closeModal('pecas-modal')">✕</button>
+    <div class="prod-modal-body">
+      <div class="prod-modal-title">🔩 PEÇAS MECÂNICAS</div>
+      <div class="assign-block">
+        <div class="assign-block-title">OPERÁRIOS DESIGNADOS</div>
+        <div class="toggle-row" id="pecas-toggle-btns"></div>
+        <div class="assign-note-text" id="pecas-assign-note">Clique para designar/remover</div>
+      </div>
+      <div class="upgrade-block">
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name">⚒ ETAPA I — FORJA</div>
+            <div class="upgrade-stat" id="red-stat">Tempo: 5.0s · Mín: 1.0s</div>
+          </div>
+          <button class="upgrade-buy" id="btn-upg-red" onclick="upgradeStation('red')"><span id="upg-red-cost">£100</span></button>
+        </div>
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name">🔧 ETAPA II — BIGORNA</div>
+            <div class="upgrade-stat" id="blue-stat">Tempo: 10.0s · Mín: 2.0s</div>
+          </div>
+          <button class="upgrade-buy" id="btn-upg-blue" onclick="upgradeStation('blue')"><span id="upg-blue-cost">£200</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PEQUENOS MOTORES -->
+<div class="modal-overlay" id="motores-modal" onclick="bgClose(event,'motores-modal')">
+  <div class="prod-modal-box">
+    <button class="close-x" onclick="closeModal('motores-modal')">✕</button>
+    <div class="prod-modal-body">
+      <div class="prod-modal-title">⚙ PEQUENOS MOTORES</div>
+      <div id="motores-locked-msg" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;line-height:1.7;">
+          Expanda sua fábrica com uma linha de produção de pequenos motores a vapor.<br><br>
+          Recompensa por ciclo: <span style="color:var(--gold);">£110</span><br>
+          Custo de desbloqueio: <span style="color:var(--gold);">£1000</span>
+        </div>
+        <button class="upgrade-buy" style="align-self:flex-start;font-size:11px;padding:8px 16px;" onclick="tryUnlockMotores()">
+          DESBLOQUEAR — £1000
+        </button>
+      </div>
+      <div id="motores-unlocked-content" style="display:none;flex-direction:column;gap:12px;">
+        <div class="assign-block">
+          <div class="assign-block-title">OPERÁRIOS DESIGNADOS</div>
+          <div class="toggle-row" id="motores-toggle-btns"></div>
+          <div class="assign-note-text" id="motores-assign-note">Clique para designar/remover</div>
+        </div>
+        <div class="upgrade-block">
+          <div class="upgrade-row">
+            <div class="upgrade-info">
+              <div class="upgrade-name">⚙ ETAPA I — FUNDIÇÃO</div>
+              <div class="upgrade-stat" id="motor-green2-stat">Tempo: 15.0s · Mín: 2.0s</div>
+            </div>
+            <button class="upgrade-buy" id="btn-upg-motor-green2" onclick="upgradeMotorStation('green2')"><span id="upg-motor-green2-cost">£200</span></button>
+          </div>
+          <div class="upgrade-row">
+            <div class="upgrade-info">
+              <div class="upgrade-name">🔧 ETAPA II — MONTAGEM</div>
+              <div class="upgrade-stat" id="motor-orange2-stat">Tempo: 25.0s · Mín: 4.0s</div>
+            </div>
+            <button class="upgrade-buy" id="btn-upg-motor-orange2" onclick="upgradeMotorStation('orange2')"><span id="upg-motor-orange2-cost">£400</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUTOMÓVEIS / AVIÕES (reutilizado) -->
+<div class="modal-overlay" id="automoveis-modal" onclick="bgClose(event,'automoveis-modal')">
+  <div class="prod-modal-box">
+    <button class="close-x" onclick="closeModal('automoveis-modal')">✕</button>
+    <div class="prod-modal-body">
+      <div class="prod-modal-title" id="automoveis-modal-title">🚗 AUTOMÓVEIS</div>
+      <div class="assign-block">
+        <div class="assign-block-title">OPERÁRIOS DESIGNADOS</div>
+        <div class="toggle-row" id="automoveis-toggle-btns"></div>
+        <div class="assign-note-text" id="automoveis-assign-note">Todos os operários nesta linha</div>
+      </div>
+      <div class="upgrade-block">
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name" id="automoveis-upg1-name">🚗 ETAPA I — CHASSI</div>
+            <div class="upgrade-stat" id="green2-stat">Tempo: 30.0s · Mín: 5.0s</div>
+          </div>
+          <button class="upgrade-buy" id="btn-upg-green2" onclick="upgradeStation('green2')"><span id="upg-green2-cost">£300</span></button>
+        </div>
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name" id="automoveis-upg2-name">🔧 ETAPA II — MONTAGEM FINAL</div>
+            <div class="upgrade-stat" id="orange2-stat">Tempo: 25.0s · Mín: 4.0s</div>
+          </div>
+          <button class="upgrade-buy" id="btn-upg-orange2" onclick="upgradeStation('orange2')"><span id="upg-orange2-cost">£450</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+<!-- MODAL: REPORT -->
+<div class="modal-overlay" id="event-modal" onclick="bgClose(event,'event-modal')">
+  <div id="event-modal-box">
+    <button class="close-x" onclick="closeModal('event-modal')">✕</button>
+    <div class="modal-title">⚙ REGISTROS DA FÁBRICA</div>
+    <div class="modal-body">
+      <p>Esta secção reúne as fontes históricas usadas no jogo, assim servindo como um guia histórico geral.</p>
+
+      <p style="margin-top:12px;font-family:'Oswald',sans-serif;font-size:12px;color:var(--gold);letter-spacing:1px;">Fontes gerais</p>
+      <p style="margin-bottom:8px;">
+        <a href="https://www.youtube.com/watch?v=m_KTF3iNrY0" target="_blank" rel="noopener noreferrer">Primeira Revolução Industrial</a>
+      </p>
+      <p style="margin-bottom:8px;">
+        <a href="https://www.youtube.com/watch?v=tGsIuYPGl5s" target="_blank" rel="noopener noreferrer">Segunda Revolução Industrial</a>
+      </p>
+      <p style="margin-bottom:8px;">
+        <a href="https://www.google.com/maps/place/Birmingham,+Reino+Unido/@52.4973492,-1.8636315,11z/data=!3m1!4b1!4m6!3m5!1s0x4870942d1b417173:0xca81fef0aeee7998!8m2!3d52.4822694!4d-1.8900078!16zL20vMGszM3A?entry=ttu&g_ep=EgoyMDI2MDYyMS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener noreferrer">Birmingham, Reino Unido</a>
+      </p>
+      <p style="margin-bottom:8px;">
+        <a href="https://14bis.com.br/" target="_blank" rel="noopener noreferrer">14 Bis — aviação</a>
+      </p>
+
+      <p style="margin-top:12px;font-family:'Oswald',sans-serif;font-size:12px;color:var(--gold);letter-spacing:1px;">Complementares</p>
+      <p style="margin-bottom:8px;">
+        <a href="https://www.youtube.com/watch?v=fjeolky1afI" target="_blank" rel="noopener noreferrer">Vídeo complementar</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ARMAS / UNIFORMES (guerra 1915) -->
+<div class="modal-overlay" id="guerra-modal" onclick="bgClose(event,'guerra-modal')">
+  <div class="prod-modal-box">
+    <button class="close-x" onclick="closeModal('guerra-modal')">✕</button>
+    <div class="prod-modal-body">
+      <div class="prod-modal-title" id="guerra-modal-title">🔫 ARMAS DE FOGO</div>
+      <div class="upgrade-block">
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <div class="upgrade-name" id="guerra-upg-name">⚙ LINHA DE PRODUÇÃO</div>
+            <div class="upgrade-stat" id="guerra-upg-stat">Ciclo: 8.0s · Mín: 3.0s</div>
+          </div>
+          <button class="upgrade-buy" id="btn-upg-guerra" onclick="upgradeGuerraBelt()"><span id="upg-guerra-cost">£500</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TELA DE FINAL -->
+<div id="ending-screen" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);align-items:center;justify-content:center;z-index:950;">
+  <div style="background:linear-gradient(180deg,#1e1408,#120e04);border:3px solid var(--border2);border-radius:8px;padding:52px 64px;text-align:center;max-width:600px;width:90%;box-shadow:0 0 80px rgba(0,0,0,0.95),4px 4px 0 rgba(0,0,0,0.5);">
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:3px;margin-bottom:18px;">VERÃO DE 1929 — CRISE DE WALL STREET</div>
+    <h2 id="ending-title" style="font-family:'Oswald',sans-serif;font-size:26px;font-weight:700;color:var(--gold);margin-bottom:20px;letter-spacing:2px;text-shadow:0 0 20px rgba(212,160,23,0.4);line-height:1.3;"></h2>
+    <p id="ending-body" style="font-size:13px;line-height:1.9;color:#b0a080;font-family:'IM Fell English',serif;margin-bottom:28px;"></p>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);margin-bottom:28px;border-top:1px solid var(--border);padding-top:16px;" id="ending-stats"></div>
+    <button onclick="backToMenuFromGameOver()" style="background:linear-gradient(180deg,#2a1e10,#1a1208);border:2px solid var(--accent);color:var(--accent);font-family:'Oswald',sans-serif;font-size:13px;font-weight:700;padding:12px 36px;border-radius:4px;cursor:pointer;letter-spacing:3px;box-shadow:2px 2px 0 rgba(0,0,0,0.5);transition:0.2s;">VOLTAR AO MENU</button>
+  </div>
+</div>
+
+<div id="gameover">
+  <div id="gameover-box">
+    <h2>FALÊNCIA</h2>
+    <p>Joseph Jones não conseguiu manter a fábrica aberta.<br>As dívidas superaram os recursos disponíveis.</p>
+    <button onclick="backToMenuFromGameOver()">VOLTAR AO MENU</button>
+  </div>
+</div>
+
+<script>
+
+/* ══════════════════════════════════════════════
+   MENU — NAVEGAÇÃO E DADOS
+══════════════════════════════════════════════ */
+const ENDINGS_META = [
+  {key:'artesao',      icon:'🔨', title:'O ARTESÃO OBSTINADO',     desc:'Nunca industrializou, nunca foi à guerra.'},
+  {key:'fornecedor',   icon:'💀', title:'O FORNECEDOR DO CAOS',     desc:'Lucrou com a guerra sem nunca modernizar a fábrica.'},
+  {key:'pioneiro',     icon:'🕊',  title:'O PIONEIRO PRUDENTE',      desc:'Modernizou, tratou bem os operários, recusou a guerra.'},
+  {key:'barao',        icon:'👑', title:'O BARÃO INDUSTRIAL',       desc:'Abraçou toda tecnologia e ignorou os trabalhadores.'},
+  {key:'comerciante',  icon:'🔫', title:'O COMERCIANTE DE GUERRA',  desc:'Lucrou pesado com armas, sem conceder direitos.'},
+  {key:'iluminado',    icon:'💡', title:'O ILUMINADO TARDIO',       desc:'Sempre um passo atrás, mas sempre com integridade.'},
+  {key:'conservador',  icon:'🕯',  title:'O CONSERVADOR ACIDENTADO', desc:'Modernizou a produção mas nunca trocou os lampiões.'},
+  {key:'sobrevivente', icon:'🏭', title:'O SOBREVIVENTE',           desc:'Atravessou 52 anos de história até o crash de 1929.'},
+];
+
+const MEDIA_LIST = [
+  {tag:'Vídeo · Hoje na História', label:'Thomas Edison e a lâmpada elétrica (1879)', url:'https://operamundi.uol.com.br/hoje-na-historia/podcast-hoje-na-historia-1879-thomas-edison-inventa-a-lampada-eletrica/'},
+  {tag:'Artigo · EBSCO', label:'Karl Benz e o primeiro automóvel a gasolina', url:'https://www.ebsco.com/research-starters/history/karl-benz-patents-first-gasoline-powered-automobile'},
+  {tag:'Vídeo', label:'História da eletricidade', url:'https://www.youtube.com/watch?v=mf_1oKZ4Wl8&t=74s'},
+  {tag:'Vídeo', label:'A indústria da borracha', url:'https://www.youtube.com/watch?v=x3yU-N_kVeg'},
+  {tag:'Artigo · 14 Bis', label:'História da aviação', url:'https://14bis.com.br/'},
+  {tag:'Vídeo', label:'Primeira Guerra Mundial — resumo completo', url:'https://www.youtube.com/watch?v=TAbyRJIyC1A'},
+  {tag:'Vídeo', label:'Primeira Guerra Mundial', url:'https://www.youtube.com/watch?v=6P89N-WrnLk'},
+  {tag:'Vídeo', label:'Direito do trabalho', url:'https://www.youtube.com/watch?v=rP1siv_duBM'},
+  {tag:'Vídeo', label:'Primeira Revolução Industrial', url:'https://www.youtube.com/watch?v=m_KTF3iNrY0'},
+  {tag:'Vídeo', label:'Segunda Revolução Industrial', url:'https://www.youtube.com/watch?v=tGsIuYPGl5s'},
+  {tag:'Vídeo complementar', label:'Material complementar', url:'https://www.youtube.com/watch?v=fjeolky1afI'},
+  {tag:'Mapa', label:'Birmingham, Reino Unido', url:'https://www.google.com/maps/place/Birmingham,+Reino+Unido/@52.4973492,-1.8636315,11z'},
+];
+
+function getUnlockedEndings(){
+  try{
+    const raw = localStorage.getItem('pmc_unlocked_endings');
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function unlockEnding(key){
+  const unlocked = getUnlockedEndings();
+  if(!unlocked[key]){
+    unlocked[key] = true;
+    try{ localStorage.setItem('pmc_unlocked_endings', JSON.stringify(unlocked)); }catch(e){}
+  }
+}
+function renderFinaisList(){
+  const unlocked = getUnlockedEndings();
+  const container = document.getElementById('finais-list-container');
+  container.innerHTML = ENDINGS_META.map(e=>{
+    const isOn = !!unlocked[e.key];
+    return `<div class="ending-entry">
+      <div class="ending-icon">${isOn ? e.icon : '❓'}</div>
+      <div class="ending-info">
+        <div class="ending-name ${isOn?'unlocked':'locked'}">${isOn ? e.title : '??? — Final Desconhecido'}</div>
+        <div class="ending-desc">${isOn ? e.desc : 'Continue jogando para descobrir este final.'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderMidiasList(){
+  const container = document.getElementById('midias-list-container');
+  container.innerHTML = MEDIA_LIST.map(m=>{
+    return `<div class="media-entry">
+      <span class="media-tag">${m.tag}</span>
+      <a href="${m.url}" target="_blank" rel="noopener noreferrer">${m.label}</a>
+    </div>`;
+  }).join('');
+}
+
+function openMenuSub(id){
+  if(id==='finais-screen') renderFinaisList();
+  if(id==='midias-screen') renderMidiasList();
+  document.getElementById(id).classList.add('open');
+}
+function closeMenuSub(id){
+  document.getElementById(id).classList.remove('open');
+}
+
+function showMainMenu(){
+  document.getElementById('main-menu').classList.remove('hidden');
+  document.getElementById('hud-top').style.display = 'none';
+  document.getElementById('main-wrap').style.display = 'none';
+  document.getElementById('hud-bottom').style.display = 'none';
+  document.getElementById('pause-btn').style.display = 'none';
+  pauseOverlay.classList.remove('show');
+  document.getElementById('pause-menu-box').classList.remove('show');
+}
+function hideMainMenuAndShowGame(){
+  document.getElementById('main-menu').classList.add('hidden');
+  document.getElementById('hud-top').style.display = 'flex';
+  document.getElementById('main-wrap').style.display = 'flex';
+  document.getElementById('hud-bottom').style.display = 'flex';
+  document.getElementById('pause-btn').style.display = 'flex';
+}
+
+function menuSaveButtonClick(){
+  if(gameHasStarted && alive){
+    saveGameToFile();
+  } else {
+    alert('Inicie ou carregue uma partida primeiro. Durante o jogo, use ⏸ Pausar → Salvar.');
+  }
+}
+function menuTriggerLoad(){
+  document.getElementById('menu-file-input').click();
+}
+/* ═════════════════════════════════════════════
+   CONSTANTS
+══════════════════════════════════════════════ */
+let evento1879Disparado  = false;
+let evento1899Disparado  = false;
+let evento1888Disparado  = false;
+let evento1907Disparado  = false;
+let evento1913Disparado  = false;
+let eventoAtivo          = false;
+let eventoGuerra1915Disparado = false;
+let eventoDireitos1921Disparado = false;
+
+const SEASON_NAMES = ['Inverno','Primavera','Verão','Outono'];
+const BASE_SEASON_MS = 30000;
+const START_YEAR     = 1877;
+const END_YEAR       = 1929;
+const MAX_WORKERS    = 5;
+const BASE_EXPENSE   = 5;
+const BASE_SPEED     = 140;
+const QUEUE_GAP      = 36;
+const REWARD         = 25;
+const REWARD_AUTOMOVEIS = 200;
+const REWARD_AUTOMOVEIS_UPGRADE = 300;
+const REWARD_AVIOES  = 250;
+const REWARD_MOTOR   = 110;
+const HIRE_COSTS     = [50, 160, 500, 1100];
+const MAX_DELTA_MS   = 100;
+
+const UPGRADE_CFG = {
+  red:  { baseDurMs:5000,  minMs:1000, reductionMs:1000, costStart:100, costStep:50 },
+  blue: { baseDurMs:10000, minMs:2000, reductionMs:1000, costStart:200, costStep:50 },
+};
+
+const UPGRADE_CFG_AUTO = {
+  green2:  { baseDurMs:30000, minMs:5000, reductionMs:5000, costStart:300, costStep:150 },
+  orange2: { baseDurMs:25000, minMs:4000, reductionMs:4200, costStart:450, costStep:150 },
+};
+
+const UPGRADE_CFG_MOTOR = {
+  green2:  { baseDurMs:15000, minMs:2000, reductionMs:1000, costStart:200, costStep:100 },
+  orange2: { baseDurMs:25000, minMs:4000, reductionMs:1000, costStart:400, costStep:100 },
+};
+
+const MOTORES_UNLOCK_COST = 1000;
+
+function workerPrefix(id){ return id===0?'':String(id+1); }
+function workerFrames(id,base,count){ const p=workerPrefix(id); return Array.from({length:count},(_,i)=>`${p}${base}${i+1}.png`); }
+function getWalkFrames(id)  { return workerFrames(id,'AW',4); }
+function getCarryFrames(id) { return workerFrames(id,'C', 4); }
+function getEntryFrames(id) { return workerFrames(id,'E', 3); }
+function getMoveFrames(id)  { return workerFrames(id,'M', 4); }
+const STATION_F_FRAMES = ['F1.png','F2.png','F3.png'];
+const STATION_B_IMAGE  = 'B.png';
+const WORKER_COLORS = [
+  {fill:'#3dff7a',glow:'#00cc55'},{fill:'#00e5ff',glow:'#00b8cc'},
+  {fill:'#8b4513',glow:'#a0522d'},{fill:'#ff69b4',glow:'#cc4490'},
+  {fill:'#ff8c00',glow:'#cc6600'},
+];
+
+const SPARK_CONFIG = { intervalMs:3500, count:8, offsetX:0, offsetY:-10 };
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let money=-10, cycles=0, speedMult=1, workers=[], alive=true;
+let panelOpen=false, paused=false;
+let gameSeason=0, gameYear=START_YEAR, seasonAccum=0, lastTS=null;
+let negativeSeasons=0, bankruptcyWarningShown=false;
+let automoveisAtivo = false;
+let automoveisUpgraded = false;
+let avioesAtivo     = false;
+let avioesRewardUpgraded = false;
+let motoresUnlocked = false;
+let eletrificado    = false;
+let fordAtivo       = false;
+let despesaExtra = 0; // acumulador de despesas permanentes adicionadas por eventos
+let guerraBeltTotal = 8000;
+let guerraBeltUpgradeLevel = 0;
+const GUERRA_BELT_MIN_MS = 3000;
+const GUERRA_BELT_REDUCTION_MS = 1000;
+const GUERRA_BELT_COST_START = 500;
+const GUERRA_BELT_COST_STEP  = 300;
+
+let participouGuerra = 0; // 0=não, 1=uniformes, 2=armas
+let aderiu1921 = false;
+
+let usouLampiao = true;
+let eventoIncendio1893Disparado = false;
+let eventoGuerra1914Disparado = false;
+
+let guerraRendaPassiva = 0;
+let guerraRendaLabel   = '';
+
+const fordBelt = {
+  top: { elapsed:0, total:8000, reward:0, label:'', earn:'' },
+  bot: { elapsed:0, total:12000, reward:0, label:'', earn:'', active:false },
+};
+let fordBeltTopOffset = 0;
+let fordBeltBotOffset = 0;
+
+let stationDur={
+  red:   UPGRADE_CFG.red.baseDurMs,
+  blue:  UPGRADE_CFG.blue.baseDurMs,
+  green2:  UPGRADE_CFG_AUTO.green2.baseDurMs,
+  orange2: UPGRADE_CFG_AUTO.orange2.baseDurMs,
+};
+
+let motorDur={
+  green2:  UPGRADE_CFG_MOTOR.green2.baseDurMs,
+  orange2: UPGRADE_CFG_MOTOR.orange2.baseDurMs,
+};
+
+let upgradeLevel={ red:0, blue:0, green2:0, orange2:0 };
+let motorUpgradeLevel={ green2:0, orange2:0 };
+
+let workerLine={};
+let sparkTimer=0;
+
+const ST = {
+  red:{working:null,queue:[]},
+  blue:{working:null,queue:[]},
+  green2:{working:null,queue:[]},
+  orange2:{working:null,queue:[]},
+};
+const PROG={red:null,blue:null,green2:null,orange2:null};
+const stRedLoop={frame:0,timer:0,active:false};
+
+/* ══════════════════════════════════════════════
+   DOM REFS
+══════════════════════════════════════════════ */
+const gameArea     = document.getElementById('game-area');
+const moneyEl      = document.getElementById('money-value');
+const deltaEl      = document.getElementById('money-delta');
+const cycleEl      = document.getElementById('cycle-num');
+const dateEl       = document.getElementById('date-display');
+const charAgeEl    = document.getElementById('char-age');
+const modalAgeEl   = document.getElementById('modal-age-val');
+const expNumEl     = document.getElementById('exp-num');
+const slotEl       = document.getElementById('slot-num');
+const hireBtn      = document.getElementById('btn-contratar');
+const bottomLeft   = document.getElementById('bottom-left');
+const stRed        = document.getElementById('station-red');
+const stBlue       = document.getElementById('station-blue');
+const stYellow     = document.getElementById('station-yellow');
+const stGreen2     = document.getElementById('station-green2');
+const stOrange2    = document.getElementById('station-orange2');
+const progRed      = document.getElementById('prog-red');
+const progBlue     = document.getElementById('prog-blue');
+const progGreen2   = document.getElementById('prog-green2');
+const progOrange2  = document.getElementById('prog-orange2');
+const fillRed      = document.getElementById('fill-red');
+const fillBlue     = document.getElementById('fill-blue');
+const fillGreen2   = document.getElementById('fill-green2');
+const fillOrange2  = document.getElementById('fill-orange2');
+const stRedSpriteEl  = document.getElementById('station-red-sprite');
+const stBlueSpriteEl = document.getElementById('station-blue-sprite');
+const sidePanel    = document.getElementById('side-panel');
+const melhorBtn    = document.getElementById('melhorias-btn');
+const pauseBtn     = document.getElementById('pause-btn');
+const pauseOverlay = document.getElementById('pause-overlay');
+const bankruptcyWarningEl = document.getElementById('bankruptcy-warning');
+
+/* ══════════════════════════════════════════════
+   EVENTO HELPERS
+══════════════════════════════════════════════ */
+function abrirEventoHistorico(id){
+  eventoAtivo = true;
+  lastTS = null;
+  document.getElementById(id).style.display = 'flex';
+}
+function fecharEventoHistorico(id){
+  document.getElementById(id).style.display = 'none';
+  eventoAtivo = false;
+  lastTS = null;
+}
+
+function abrirEvento1915(){
+  const bodyEl  = document.getElementById('evento-1915-body');
+  const costEl  = document.getElementById('evento-1915-cost');
+  const btnsEl  = document.getElementById('evento-1915-btns');
+  btnsEl.innerHTML = '';
+
+  const fonteWWI = `<a href="https://www.youtube.com/watch?v=TAbyRJIyC1A" target="_blank" rel="noopener noreferrer">Primeira Guerra Mundial — resumo completo</a>`;
+
+  if(automoveisAtivo || (fordAtivo && !avioesAtivo)){
+    bodyEl.innerHTML = `A guerra aumenta a procura por produção em massa e acelera a indústria. Sua fábrica pode atender a novas demandas ligadas ao esforço de guerra.<br><br><span style="font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;">Fonte: ${fonteWWI}</span>`;
+    costEl.textContent = 'Fabricar Armas: +£600/ciclo na esteira extra · Fabricar Uniformes: +£400/ciclo na esteira extra';
+    btnsEl.innerHTML = `
+      <button class="event-hist-btn-pass" onclick="resolverEvento1915(0)">Não fabricar nada</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(2)">Fabricar Uniformes — £400/ciclo</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(1)">Fabricar Armas — £600/ciclo</button>`;
+  } else if(avioesAtivo){
+    bodyEl.innerHTML = `Com sua experiência em aeronaves, a fábrica entra num cenário de produção ligado ao conflito europeu. A demanda cresce porque a guerra puxa a indústria para usos mais intensos.<br><br><span style="font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;">Fonte: ${fonteWWI}</span>`;
+    costEl.textContent = 'Fabricar Armas: +£600/ciclo na esteira extra · Fabricar Uniformes: +£400/ciclo na esteira extra';
+    btnsEl.innerHTML = `
+      <button class="event-hist-btn-pass" onclick="resolverEvento1915(0)">Não fabricar nada</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(2)">Fabricar Uniformes — £400/ciclo</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(1)">Fabricar Armas — £600/ciclo</button>`;
+  } else if(!motoresUnlocked){
+    bodyEl.innerHTML = `A guerra chegou. A fábrica ainda tem espaço livre e pode abrir uma linha ligada ao esforço industrial do período.<br><br><span style="font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;">Fonte: ${fonteWWI}</span>`;
+    costEl.textContent = 'Fabricar Armas: +£600/ciclo · Fabricar Uniformes: +£400/ciclo';
+    btnsEl.innerHTML = `
+      <button class="event-hist-btn-pass" onclick="resolverEvento1915(0)">Não fabricar nada</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(2)">Fabricar Uniformes — £400/ciclo</button>
+      <button class="event-hist-btn-act" onclick="resolverEvento1915(1)">Fabricar Armas — £600/ciclo</button>`;
+  } else {
+    bodyEl.innerHTML = `A guerra devasta a Europa, mas sua fábrica já opera no limite e não consegue abrir uma nova linha agora.<br><br><span style="font-size:11px;color:var(--dim);font-family:'Share Tech Mono',monospace;">Fonte: ${fonteWWI}</span>`;
+    costEl.textContent = 'Nenhuma opção disponível com a infraestrutura atual.';
+    btnsEl.innerHTML = `<button class="event-hist-btn-pass" onclick="resolverEvento1915(0)">Entendido</button>`;
+  }
+
+  abrirEventoHistorico('evento-1915-modal');
+}
+
+function resolverEvento1915(opcao){
+  fecharEventoHistorico('evento-1915-modal');
+  if(opcao === 0) return;
+
+  participouGuerra = opcao; // 1=armas, 2=uniformes
+  const reward = opcao === 1 ? 600 : 400;
+  const label  = opcao === 1 ? '🔫 ARMAS DE FOGO' : '🪖 UNIFORMES';
+
+  if(fordAtivo){
+    const beltBot = document.getElementById('ford-belt-bot');
+    beltBot.style.display = 'flex';
+    document.getElementById('ford-belt-bot-label').textContent = label;
+    document.getElementById('ford-belt-bot-earn').textContent  = '£'+reward+'/ciclo';
+    fordBelt.bot.reward = reward;
+    guerraBeltTotal = 8000;
+    fordBelt.bot.total  = guerraBeltTotal;
+    fordBelt.bot.elapsed = 0;
+    fordBelt.bot.active = true;
+    guerraBeltUpgradeLevel = 0;
+    const guerraPecaImg = opcao === 1 ? FORD_PECA_IMGS.arma : FORD_PECA_IMGS.uniforme;
+    initFordBeltVisuals('ford-belt-bot','ford-belt-bot-workers','ford-belt-bot-items',
+      fordBeltWorkers.bot, fordBeltPecas.bot, guerraPecaImg);
+    // Mostra botão de upgrade no painel
+    const btnGuerra = document.getElementById('btn-guerra');
+    if(btnGuerra){
+      btnGuerra.style.display = 'flex';
+      document.getElementById('btn-guerra-label').textContent = label;
+      document.getElementById('guerra-modal-title').textContent = label;
+      document.getElementById('guerra-upg-name').textContent = '⚙ VELOCIDADE DA ESTEIRA';
+      updateGuerraUpgradeUI();
+    }
+  } else {
+    // pré-ford: ativa stGreen2/stOrange2 como linha de guerra
+    // Neste ponto o jogo ainda está na fase de workers, então adicionamos
+    // uma segunda linha paralela usando as estações já existentes de motores
+    // A solução mais simples: guardar o bônus e somar em advanceSeason a cada estação
+    // como renda passiva, já que não há UI de esteira disponível pré-ford
+    guerraRendaPassiva = reward;
+    guerraRendaLabel   = label;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   LAYOUT
+══════════════════════════════════════════════ */
+function placeStations(){
+  const W=gameArea.clientWidth, H=gameArea.clientHeight;
+  stRed.style.left='185px';  stRed.style.top=(H*0.38)+'px';
+  stBlue.style.left='185px'; stBlue.style.top=(H*0.65)+'px';
+  const yellowRight = automoveisAtivo || avioesAtivo ? 380 : 320;
+  stYellow.style.left=(W - yellowRight)+'px';
+  stYellow.style.top=(H*0.5-40)+'px';
+  stGreen2.style.left='550px';  stGreen2.style.top=(H*0.38)+'px';
+stOrange2.style.left='550px'; stOrange2.style.top=(H*0.65)+'px';
+  syncSpritePositions();
+}
+function syncSpritePositions(){
+  const gr=gameArea.getBoundingClientRect();
+  const rr=stRed.getBoundingClientRect();
+  stRedSpriteEl.style.left=(rr.left-gr.left-58)+'px';
+  stRedSpriteEl.style.top=(rr.top-gr.top-78)+'px';
+  const rb=stBlue.getBoundingClientRect();
+  stBlueSpriteEl.style.left=(rb.left-gr.left-8)+'px';
+  stBlueSpriteEl.style.top=(rb.top-gr.top-18)+'px';
+  for(const w of workers) w.syncSpritePos();
+}
+function center(el){
+  const r=el.getBoundingClientRect(), gr=gameArea.getBoundingClientRect();
+  return{x:r.left-gr.left+r.width/2, y:r.top-gr.top+r.height/2};
+}
+function queuePos(stEl,slotIdx){
+  const c=center(stEl);
+  let yOff=0;
+  if(stEl===stRed||stEl===stGreen2)yOff=-35;
+  else if(stEl===stBlue||stEl===stOrange2)yOff=-40;
+  return{x:c.x+48+slotIdx*QUEUE_GAP, y:c.y+yOff};
+}
+
+/* ══════════════════════════════════════════════
+   PAUSE / SPEED / PANEL
+══════════════════════════════════════════════ */
+function togglePause(){
+  paused=!paused;
+  pauseBtn.classList.toggle('paused',paused);
+  pauseBtn.textContent=paused?'▶':'⏸';
+  pauseOverlay.classList.toggle('show',paused);
+  document.getElementById('pause-menu-box').classList.toggle('show',paused);
+  lastTS=null;
+}
+function resumeFromPauseMenu(){
+  togglePause();
+}
+function confirmBackToMenu(){
+  const ok = confirm('Voltar ao menu principal? Progresso não salvo será perdido.');
+  if(!ok) return;
+  paused = true;
+pauseBtn.classList.add('paused'); 
+pauseBtn.textContent='▶';
+pauseOverlay.classList.remove('show');
+document.getElementById('pause-menu-box').classList.remove('show');
+showMainMenu();
+lastTS = null;
+}
+document.addEventListener('visibilitychange',()=>{lastTS=null;});
+function togglePanel(){
+  panelOpen=!panelOpen;
+  sidePanel.classList.toggle('open',panelOpen);
+  melhorBtn.classList.toggle('open',panelOpen);
+}
+function setSpeed(s){
+  speedMult=s;
+  document.querySelectorAll('.speed-btn').forEach((b,i)=>b.classList.toggle('active',[1,5,10][i]===s));
+}
+
+function backToMenuFromGameOver(){
+  document.getElementById('gameover').classList.remove('show');
+  document.getElementById('ending-screen').style.display = 'none';
+  location.reload(); // forma mais segura de garantir estado 100% limpo
+}
+
+/* ══════════════════════════════════════════════
+   TIME / MONEY
+══════════════════════════════════════════════ */
+function advanceSeason(){
+  const extraUpgrade = automoveisUpgraded ? 10 : 0;
+  const expense = BASE_EXPENSE + Math.max(0, workers.length - 1) + extraUpgrade + despesaExtra;
+  expNumEl.textContent = expense;
+  spendMoney(expense);
+
+  if(guerraRendaPassiva > 0 && !fordAtivo){
+  addMoney(guerraRendaPassiva, gameArea.clientWidth/2, gameArea.clientHeight/2);
+}
+    
+  if(money < 0){
+    negativeSeasons++;
+    if(negativeSeasons >= 4 && !bankruptcyWarningShown){ bankruptcyWarningShown=true; showBankruptcyWarning(); }
+    if(negativeSeasons >= 8 && alive) triggerEnd();
+  } else {
+    negativeSeasons=0; bankruptcyWarningShown=false; hideBankruptcyWarning();
+  }
+
+  gameSeason++;
+  if(gameSeason >= 4){ gameSeason=0; gameYear++; }
+
+  const age = 21 + (gameYear - START_YEAR);
+  charAgeEl.textContent = 'Idade: ' + age;
+  modalAgeEl.textContent = age;
+  dateEl.textContent = SEASON_NAMES[gameSeason] + ' ' + gameYear;
+
+  if(gameYear >= END_YEAR && gameSeason >= 2 && alive) triggerEnd();
+}
+
+function addMoney(amount,x,y){
+  money+=amount; moneyEl.textContent=money;
+  const p=document.createElement('div');
+  p.className='money-pop'; p.textContent='+£'+amount;
+  p.style.left=x+'px'; p.style.top=y+'px';
+  gameArea.appendChild(p); setTimeout(()=>p.remove(),1300);
+  deltaEl.textContent='+£'+amount;
+  deltaEl.style.opacity='1'; clearTimeout(window._dt);
+  window._dt=setTimeout(()=>deltaEl.style.opacity='0',700);
+}
+function spendMoney(amount){
+  money-=amount; moneyEl.textContent=money;
+  const ga=gameArea.getBoundingClientRect();
+  const p=document.createElement('div');
+  p.className='expense-pop'; p.textContent='-£'+amount;
+  p.style.left=(ga.width/2)+'px'; p.style.top='28px';
+  gameArea.appendChild(p); setTimeout(()=>p.remove(),1500);
+}
+function triggerEnd(){
+  alive=false;
+  if(gameYear >= END_YEAR && gameSeason >= 2){
+    mostrarFinal();
+  } else {
+    document.getElementById('gameover').classList.add('show');
+  }
+}
+
+/* ══════════════════════════════════════════════
+   SISTEMA DE FINAIS
+══════════════════════════════════════════════ */
+function mostrarFinal(){
+  // Determina qual final mostrar baseado nas escolhas
+  // Variáveis relevantes:
+  // usouLampiao (true = manteve lampiões, false = trocou pelas lâmpadas)
+  // automoveisAtivo, avioesAtivo, fordAtivo
+  // participouGuerra: 0=não, 1=armas, 2=uniformes
+  // aderiu1921: true/false
+  // money (riqueza final)
+
+  const naoIndustrializou = !automoveisAtivo && !avioesAtivo;
+
+  let titulo = '';
+  let corpo  = '';
+
+  // ── FINAL 1: O Artesão Obstinado ──────────────────────────────────
+  // Nunca pegou carro nem avião, não participou da guerra
+  if(naoIndustrializou && participouGuerra === 0){
+    titulo = 'O ARTESÃO OBSTINADO';
+    corpo  = 'Joseph Jones se recusou a acompanhar o ritmo do século. Enquanto o mundo se motoriza e se eletrifica, sua pequena oficina de peças mecânicas permanece fiel aos métodos de 1877. Quando a Crise de 29 devasta os mercados, não há muito a perder — mas também não há muito que reste. A fábrica fecha suas portas em silêncio, sem dívidas e sem glória.';
+      unlockEnding('artesao');
+
+  // ── FINAL 2: O Fornecedor do Caos ──────────────────────────────────
+  // Não industrializou mas vendeu para a guerra
+  } else if(naoIndustrializou && participouGuerra > 0){
+    titulo = 'O FORNECEDOR DO CAOS';
+    corpo  = 'Joseph Jones nunca apostou em automóveis nem aeronaves — mas encontrou seu mercado no horror da guerra. ' + (participouGuerra === 1 ? 'Armas fabricadas em sua linha alimentaram os campos de batalha europeus.' : 'Uniformes costurados em sua fábrica vestiram soldados que jamais voltaram para casa.') + ' O enriquecimento foi real, mas veio manchado. Quando Wall Street colapsa em 1929, Joseph fecha os olhos para o jornal e serve chá em silêncio.';
+      unlockEnding('fornecedor');
+
+  // ── FINAL 3: O Pioneiro Prudente ───────────────────────────────────
+  // Pegou carro ou avião, aderiu direitos, não fez guerra
+  } else if(!naoIndustrializou && aderiu1921 && participouGuerra === 0){
+    titulo = 'O PIONEIRO PRUDENTE';
+    corpo  = 'Joseph Jones modernizou sua fábrica, tratou seus trabalhadores com dignidade e recusou os lucros sujos da guerra. ' + (avioesAtivo ? 'Seus aviões cruzaram céus em tempos de paz.' : 'Seus automóveis rodaram estradas de uma Europa tentando se reconstruir.') + ' A crise de 1929 o atinge como a todos, mas Joseph tem algo que o dinheiro não compra: o respeito de quem trabalhou ao seu lado por décadas. A fábrica fecha com honra.';
+      unlockEnding('pioneiro');
+
+  // ── FINAL 4: O Barão Industrial ────────────────────────────────────
+  // Pegou carro ou avião, não aderiu direitos, não fez guerra, eletrificou
+  } else if(!naoIndustrializou && !aderiu1921 && participouGuerra === 0 && eletrificado){
+    titulo = 'O BARÃO INDUSTRIAL';
+    corpo  = 'Joseph Jones abraçou cada nova tecnologia sem hesitar — eletricidade, ' + (avioesAtivo ? 'aviação,' : 'automóveis,') + ' fordismo. Ignorou as demandas trabalhistas e espremeu cada libra de produtividade de sua linha. Em 1929, sua fortuna é considerável, mas seus trabalhadores nada guardam dele além de ressentimento. O crash derruba o mercado, mas não derruba quem nunca dependeu de um único ativo.';
+      unlockEnding('barao');
+
+  // ── FINAL 5: O Comerciante de Guerra ───────────────────────────────
+  // Pegou carro ou avião, fez guerra com armas, não aderiu direitos
+  } else if(!naoIndustrializou && participouGuerra === 1 && !aderiu1921){
+    titulo = 'O COMERCIANTE DE GUERRA';
+    corpo  = 'Quando o mundo entrou em colapso, Joseph Jones encontrou prosperidade. ' + (avioesAtivo ? 'Aeronaves militares' : 'Veículos blindados') + ' e armas de fogo saíram de sua fábrica para os fronts europeus. Os lucros foram obscenos e a consciência, flexível. Em 1929, quando Wall Street implode, Joseph está entre os poucos que conseguem dormir bem — pelo menos financeiramente. O que ficou para trás nos campos da Europa é outra história.';
+      unlockEnding('comerciante');
+
+  // ── FINAL 6: O Iluminado Tardio ────────────────────────────────────
+  // Trocou lâmpadas, pegou carro ou avião, aderiu direitos, fez guerra com uniformes
+  } else if(!usouLampiao && !naoIndustrializou && aderiu1921 && participouGuerra === 2){
+    titulo = 'O ILUMINADO TARDIO';
+    corpo  = 'Joseph Jones sempre chegou um passo atrás — mas chegou. Lâmpadas elétricas, ' + (avioesAtivo ? 'aviação,' : 'automóveis,') + ' direitos trabalhistas, uniformes para os soldados sem mirar em ninguém. Cada escolha veio com custo, mas também com algo raro naquele século cruel: integridade. Quando 1929 chega, a fábrica de Joseph não é a maior nem a mais rica. É, porém, a que seus operários choram ao ver fechar.';
+      unlockEnding('iluminado');
+
+  // ── FINAL 7: O Conservador Acidentado ──────────────────────────────
+  // Manteve lampiões, pegou carro ou avião (improvável mas possível), perdeu trabalhador no incêndio
+  } else if(usouLampiao && !naoIndustrializou && !aderiu1921){
+    titulo = 'O CONSERVADOR ACIDENTADO';
+    corpo  = 'Joseph Jones modernizou a produção mas jamais abandonou os velhos lampiões a óleo — mesmo depois do incêndio. Uma teimosia estranha num homem que apostou em ' + (avioesAtivo ? 'aviões' : 'automóveis') + '. Recusou direitos, ignorou os trabalhadores e guardou cada libra. Em 1929, o crash o apanha com capital suficiente para sobreviver — mas uma fábrica vazia de gente e de propósito.';
+      unlockEnding('conservador');
+
+  // ── FINAL 8: O Sobrevivente ────────────────────────────────────────
+  // Caso geral — chegou até 1929 com alguma industrialização
+  } else {
+    titulo = 'O SOBREVIVENTE';
+    corpo  = 'Cinquenta e dois anos de fábrica. Joseph Jones começou com um martelo, uma forja e dez libras de dívida. Atravessou a eletrificação, a motorização, a Grande Guerra e o fordismo. ' + (aderiu1921 ? 'Tratou seus trabalhadores com respeito.' : 'Nem sempre foi justo com quem trabalhou para ele.') + ' Em outubro de 1929, Wall Street colapsa e leva consigo uma era inteira. Joseph fecha as portas, senta à soleira da fábrica e acende o último charuto. Não há derrota nisso. Apenas o fim de um tempo.';
+      unlockEnding('sobrevivente');
+  }
+
+  // Stats finais
+  const statsEl = document.getElementById('ending-stats');
+  const industria = avioesAtivo ? '✈ Aviões' : automoveisAtivo ? '🚗 Automóveis' : '🔩 Peças Mecânicas';
+  const guerraStr = participouGuerra === 0 ? 'Não participou' : participouGuerra === 1 ? '🔫 Fabricou armas' : '🪖 Fabricou uniformes';
+  statsEl.innerHTML =
+    `INDÚSTRIA FINAL: ${industria} &nbsp;·&nbsp; CICLOS: ${cycles} &nbsp;·&nbsp; CAPITAL: £${money}<br>` +
+    `GUERRA: ${guerraStr} &nbsp;·&nbsp; DIREITOS 1921: ${aderiu1921 ? 'Aderiu' : 'Recusou'} &nbsp;·&nbsp; ILUMINAÇÃO: ${usouLampiao ? 'Lampiões' : 'Lâmpadas'}`;
+
+  document.getElementById('ending-title').textContent = titulo;
+  document.getElementById('ending-body').textContent  = corpo;
+  const screen = document.getElementById('ending-screen');
+  screen.style.display = 'flex';
+}
+    
+function showBankruptcyWarning(){ bankruptcyWarningEl.textContent='⚠ Você está no vermelho. Falta 1 ano para falir.'; bankruptcyWarningEl.style.display='block'; }
+function hideBankruptcyWarning(){ bankruptcyWarningEl.style.display='none'; }
+
+/* ══════════════════════════════════════════════
+   UPGRADES — Peças e Automóveis
+══════════════════════════════════════════════ */
+function getCfg(key){ return UPGRADE_CFG[key] || UPGRADE_CFG_AUTO[key]; }
+function getUpgradeCost(key){ const cfg=getCfg(key); return cfg.costStart + upgradeLevel[key]*cfg.costStep; }
+
+function upgradeStation(key){
+  const cfg=getCfg(key);
+  if(stationDur[key]<=cfg.minMs) return;
+  const cost=getUpgradeCost(key);
+  if(money<cost){
+    const btn=document.getElementById('btn-upg-'+key);
+    btn.style.borderColor='#c03010'; setTimeout(()=>btn.style.borderColor='',500); return;
+  }
+  money-=cost; moneyEl.textContent=money;
+  stationDur[key]=Math.max(cfg.minMs, stationDur[key]-cfg.reductionMs);
+  upgradeLevel[key]++;
+  updateUpgradeUI(key);
+}
+
+function updateUpgradeUI(key){
+  const cfg=getCfg(key);
+  const cur=stationDur[key]/1000;
+  const atMax=stationDur[key]<=cfg.minMs;
+  const statMap={red:'red-stat',blue:'blue-stat',green2:'green2-stat',orange2:'orange2-stat'};
+  const statEl=document.getElementById(statMap[key]);
+  if(statEl) statEl.textContent=`Tempo: ${cur.toFixed(1)}s · Mín: ${(cfg.minMs/1000).toFixed(1)}s`;
+  const costEl=document.getElementById('upg-'+key+'-cost');
+  const btn=document.getElementById('btn-upg-'+key);
+  if(costEl && btn){
+    if(atMax){ costEl.textContent='MÁXIMO'; btn.disabled=true; }
+    else costEl.textContent='£'+getUpgradeCost(key);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   UPGRADES — Pequenos Motores
+══════════════════════════════════════════════ */
+function getMotorUpgradeCost(key){
+  const cfg=UPGRADE_CFG_MOTOR[key];
+  return cfg.costStart + motorUpgradeLevel[key]*cfg.costStep;
+}
+
+function upgradeMotorStation(key){
+  const cfg=UPGRADE_CFG_MOTOR[key];
+  if(motorDur[key]<=cfg.minMs) return;
+  const cost=getMotorUpgradeCost(key);
+  if(money<cost){
+    const btn=document.getElementById('btn-upg-motor-'+key);
+    if(btn){ btn.style.borderColor='#c03010'; setTimeout(()=>btn.style.borderColor='',500); }
+    return;
+  }
+  money-=cost; moneyEl.textContent=money;
+  motorDur[key]=Math.max(cfg.minMs, motorDur[key]-cfg.reductionMs);
+  motorUpgradeLevel[key]++;
+  updateMotorUpgradeUI(key);
+}
+
+function updateMotorUpgradeUI(key){
+  const cfg=UPGRADE_CFG_MOTOR[key];
+  const cur=motorDur[key]/1000;
+  const atMax=motorDur[key]<=cfg.minMs;
+  const statMap={green2:'motor-green2-stat',orange2:'motor-orange2-stat'};
+  const statEl=document.getElementById(statMap[key]);
+  if(statEl) statEl.textContent=`Tempo: ${cur.toFixed(1)}s · Mín: ${(cfg.minMs/1000).toFixed(1)}s`;
+  const costEl=document.getElementById('upg-motor-'+key+'-cost');
+  const btn=document.getElementById('btn-upg-motor-'+key);
+  if(costEl && btn){
+    if(atMax){ costEl.textContent='MÁXIMO'; btn.disabled=true; }
+    else costEl.textContent='£'+getMotorUpgradeCost(key);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   ELETRIFICAÇÃO
+══════════════════════════════════════════════ */
+function aplicarEletrificacao(){
+  eletrificado = true;
+  for(const key of ['red','blue','green2','orange2']){
+    stationDur[key] = stationDur[key] / 2;
+  }
+  for(const key of ['green2','orange2']){
+    motorDur[key] = motorDur[key] / 2;
+  }
+  for(const key of ['red','blue']){
+    UPGRADE_CFG[key].baseDurMs   = UPGRADE_CFG[key].baseDurMs   / 2;
+    UPGRADE_CFG[key].minMs       = UPGRADE_CFG[key].minMs       / 2;
+    UPGRADE_CFG[key].reductionMs = UPGRADE_CFG[key].reductionMs / 2;
+  }
+  for(const key of ['green2','orange2']){
+    UPGRADE_CFG_AUTO[key].baseDurMs   = UPGRADE_CFG_AUTO[key].baseDurMs   / 2;
+    UPGRADE_CFG_AUTO[key].minMs       = UPGRADE_CFG_AUTO[key].minMs       / 2;
+    UPGRADE_CFG_AUTO[key].reductionMs = UPGRADE_CFG_AUTO[key].reductionMs / 2;
+    UPGRADE_CFG_MOTOR[key].baseDurMs   = UPGRADE_CFG_MOTOR[key].baseDurMs   / 2;
+    UPGRADE_CFG_MOTOR[key].minMs       = UPGRADE_CFG_MOTOR[key].minMs       / 2;
+    UPGRADE_CFG_MOTOR[key].reductionMs = UPGRADE_CFG_MOTOR[key].reductionMs / 2;
+  }
+  for(const key of ['red','blue','green2','orange2']){
+    updateUpgradeUI(key);
+  }
+  for(const key of ['green2','orange2']){
+    updateMotorUpgradeUI(key);
+  }
+  for(const el of [stRed,stBlue,stGreen2,stOrange2,stYellow]){
+    el.style.transition='box-shadow 0.3s';
+    el.style.boxShadow='0 0 30px rgba(100,200,255,0.9)';
+    setTimeout(()=>{ el.style.boxShadow=''; el.style.transition=''; }, 800);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   EVENTOS HISTÓRICOS
+══════════════════════════════════════════════ */
+function resolverEvento1879(opcao){
+  if(opcao===2){
+    money -= 300;
+    moneyEl.textContent = money;
+    document.getElementById('lampiao-esq').src='lampada.png';
+    document.getElementById('lampiao-dir').src='lampada.png';
+    usouLampiao = false;
+  }
+  fecharEventoHistorico('evento-1879-modal');
+}
+
+function resolverEvento1899(opcao){
+  fecharEventoHistorico('evento-1899-modal');
+  if(opcao===1) return;
+  money -= 3000;
+  moneyEl.textContent = money;
+  ativarAutomoveis();
+}
+
+function resolverEvento1888(opcao){
+  fecharEventoHistorico('evento-1888-modal');
+  if(opcao===1) return;
+  money -= 1500;
+  moneyEl.textContent = money;
+  aplicarEletrificacao();
+}
+
+function resolverEvento1907auto(opcao){
+  fecharEventoHistorico('evento-1907-auto-modal');
+  if(opcao===1) return;
+  money -= 5000;
+  moneyEl.textContent = money;
+  automoveisUpgraded = true;
+  document.getElementById('automoveis-cost-label').textContent = 'Borracha · £300/ciclo';
+}
+
+function resolverEvento1907aviao(opcao){
+  fecharEventoHistorico('evento-1907-aviao-modal');
+  if(opcao===1) return;
+  money -= 3000;
+  moneyEl.textContent = money;
+  ativarAvioes();
+}
+
+/* ══════════════════════════════════════════════
+   CORREÇÃO BUG 2+3: ativarAvioes é agora cópia
+   fiel de ativarAutomoveis, só mudando labels.
+   workerLine fica 'automoveis' para reutilizar
+   todo o ciclo e a lógica de recompensa de
+   _atYellow (que já checa avioesAtivo).
+══════════════════════════════════════════════ */
+function ativarAvioes(){
+  avioesAtivo = true;
+  automoveisAtivo = false;
+  motoresUnlocked = false;
+
+  // Esconde linha de peças
+  stRed.style.display='none';
+  stBlue.style.display='none';
+  stRedSpriteEl.style.display='none';
+  stBlueSpriteEl.style.display='none';
+  stRedLoop.active=false;
+  sparkTimer = 99999;
+  for(const key of ['red','blue']){
+    ST[key]={working:null,queue:[]};
+    clearProg(key);
+  }
+
+  // Mostra estações com labels de aviões (usando IDs diretos, não childNodes)
+  stGreen2.style.display='flex';
+  stOrange2.style.display='flex';
+  document.getElementById('green2-main-label').textContent = '✈ AVIÕES';
+  document.getElementById('orange2-main-label').textContent = '✈ AVIÕES';
+
+  // Atualiza botão e modal
+  document.getElementById('btn-pecas').style.display='none';
+  document.getElementById('btn-motores').style.display='none';
+  const btnAuto = document.getElementById('btn-automoveis');
+  btnAuto.style.display='flex';
+  document.getElementById('btn-automoveis-label').textContent='✈ AVIÕES';
+  document.getElementById('automoveis-cost-label').textContent='Linha ativa · £300/ciclo';
+  document.getElementById('automoveis-modal-title').textContent='✈ AVIÕES';
+  document.getElementById('automoveis-upg1-name').textContent='✈ ETAPA I — FUSELAGEM';
+  document.getElementById('automoveis-upg2-name').textContent='🔧 ETAPA II — MONTAGEM FINAL';
+
+  placeStations();
+
+  // Aguarda layout estabilizar antes de reposicionar workers
+  requestAnimationFrame(()=>{
+  syncSpritePositions();
+  for(const w of workers){
+    workerLine[w.id]='automoveis';
+    w.syncSpritePos(); // ADICIONAR esta linha
+    resetAndRerunWorker(w);
+  }
+  rebuildAutomoveisToggleUI();
+});
+}
+
+function ativarAutomoveis(){
+  automoveisAtivo = true;
+  motoresUnlocked = false;
+
+  stRed.style.display='none';
+  stBlue.style.display='none';
+  stRedSpriteEl.style.display='none';
+  stBlueSpriteEl.style.display='none';
+  stRedLoop.active=false;
+  sparkTimer = 99999;
+  for(const key of ['red','blue']){
+    ST[key]={working:null,queue:[]};
+    clearProg(key);
+  }
+
+  // Garante labels corretos de automóveis
+  document.getElementById('green2-main-label').textContent = 'AUTOMÓVEIS';
+  document.getElementById('orange2-main-label').textContent = 'AUTOMÓVEIS';
+
+  stGreen2.style.display='flex';
+  stOrange2.style.display='flex';
+  document.getElementById('btn-pecas').style.display='none';
+  document.getElementById('btn-motores').style.display='none';
+  document.getElementById('btn-automoveis').style.display='flex';
+  document.getElementById('btn-automoveis-label').textContent='🚗 AUTOMÓVEIS';
+  document.getElementById('automoveis-cost-label').textContent='Linha ativa · £200/ciclo';
+  document.getElementById('automoveis-modal-title').textContent='🚗 AUTOMÓVEIS';
+  document.getElementById('automoveis-upg1-name').textContent='🚗 ETAPA I — CHASSI';
+  document.getElementById('automoveis-upg2-name').textContent='🔧 ETAPA II — MONTAGEM FINAL';
+
+  placeStations();
+
+  requestAnimationFrame(()=>{
+  syncSpritePositions();
+  for(const w of workers){
+    workerLine[w.id]='automoveis';
+    w.syncSpritePos(); // ADICIONAR esta linha
+    resetAndRerunWorker(w);
+  }
+  rebuildAutomoveisToggleUI();
+});
+}
+
+function resolverEvento1913(){
+  fecharEventoHistorico('evento-1913-modal');
+  ativarFord();
+}
+
+function resolverEvento1921(opcao){
+  fecharEventoHistorico('evento-1921-modal');
+
+  if(opcao === 1){
+    aderiu1921 = true;
+    money -= 20000;
+    moneyEl.textContent = money;
+    despesaExtra += 50;
+    return;
+  }
+
+  // Recusou: greve — remove 3 workers de cada esteira ativa
+  // e desacelera todas as esteiras em 10 segundos
+  if(fordAtivo){
+    // Desacelera esteiras
+    fordBelt.top.total += 10000; // +10s em ms
+    if(fordBelt.bot.active) fordBelt.bot.total += 10000;
+  } else {
+    // Fase pré-ford: remove workers do array (3 dos últimos, se houver)
+    const qtdRemover = Math.min(3, Math.max(0, workers.length - 1));
+    for(let i = 0; i < qtdRemover; i++){
+      const w = workers[workers.length - 1];
+      w.moving = false; w._cb = null;
+      w.hideBall = true; w._render();
+      w.stopAllInteract();
+      w.el.style.display = 'none';
+      w._spriteRed.style.display = 'none';
+      w._spriteBlue.style.display = 'none';
+      w._spriteGreen2.style.display = 'none';
+      w._spriteOrange2.style.display = 'none';
+      for(const key of ['red','blue','green2','orange2']){
+        const st = ST[key];
+        if(st.working === w){ st.working = null; clearProg(key); }
+        st.queue = st.queue.filter(item => item.worker !== w);
+      }
+      if(w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+      if(w._spriteRed && w._spriteRed.parentNode) w._spriteRed.parentNode.removeChild(w._spriteRed);
+      if(w._spriteBlue && w._spriteBlue.parentNode) w._spriteBlue.parentNode.removeChild(w._spriteBlue);
+      if(w._spriteGreen2 && w._spriteGreen2.parentNode) w._spriteGreen2.parentNode.removeChild(w._spriteGreen2);
+      if(w._spriteOrange2 && w._spriteOrange2.parentNode) w._spriteOrange2.parentNode.removeChild(w._spriteOrange2);
+      delete workerLine[w.id];
+      workers.pop();
+    }
+    // Desacelera estações permanentemente (+10s nos tempos atuais, sem possibilidade de upgrade)
+    stationDur.red   += 10000;
+    stationDur.blue  += 10000;
+    stationDur.green2  += 10000;
+    stationDur.orange2 += 10000;
+    motorDur.green2  += 10000;
+    motorDur.orange2 += 10000;
+    rebuildBadges();
+    rebuildPecasToggleUI();
+    rebuildMotoresToggleUI();
+    rebuildAutomoveisToggleUI();
+  }
+}
+
+/* ══════════════════════════════════════════════
+   CORREÇÃO BUG 4: resolverEvento1893
+   - Deleta workerLine do worker removido
+   - rebuildBadges chama updateHireCostLabel
+     que agora seta disabled=false quando cabível
+══════════════════════════════════════════════ */
+function resolverEvento1893(){
+  fecharEventoHistorico('evento-1893-modal');
+  money -= 550;
+  moneyEl.textContent = money;
+  if(workers.length > 1){
+    const w = workers[workers.length - 1];
+    w.moving = false; w._cb = null;
+    w.hideBall = true; w._render();
+    w.stopAllInteract();
+    w.el.style.display = 'none';
+    w._spriteRed.style.display = 'none';
+    w._spriteBlue.style.display = 'none';
+    w._spriteGreen2.style.display = 'none';
+    w._spriteOrange2.style.display = 'none';
+    for(const key of ['red','blue','green2','orange2']){
+      const st = ST[key];
+      if(st.working === w){ st.working = null; clearProg(key); }
+      st.queue = st.queue.filter(item => item.worker !== w);
+    }
+    if(w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+    if(w._spriteRed && w._spriteRed.parentNode) w._spriteRed.parentNode.removeChild(w._spriteRed);
+    if(w._spriteBlue && w._spriteBlue.parentNode) w._spriteBlue.parentNode.removeChild(w._spriteBlue);
+    if(w._spriteGreen2 && w._spriteGreen2.parentNode) w._spriteGreen2.parentNode.removeChild(w._spriteGreen2);
+    if(w._spriteOrange2 && w._spriteOrange2.parentNode) w._spriteOrange2.parentNode.removeChild(w._spriteOrange2);
+    // CORREÇÃO: apaga a entrada de workerLine antes de remover do array
+    delete workerLine[w.id];
+    workers.pop();
+    rebuildBadges();
+    rebuildPecasToggleUI();
+    rebuildMotoresToggleUI();
+    rebuildAutomoveisToggleUI();
+  }
+}
+
+function resolverEvento1914(){
+  fecharEventoHistorico('evento-1914-modal');
+  avioesRewardUpgraded = true;
+  // CORREÇÃO: atualiza a esteira ford se já estiver ativa
+  if(fordAtivo){
+    fordBelt.top.reward = 400;
+    document.getElementById('ford-belt-top-earn').textContent = '£400/ciclo';
+  }
+}
+
+function getGuerraUpgradeCost(){
+  return GUERRA_BELT_COST_START + guerraBeltUpgradeLevel * GUERRA_BELT_COST_STEP;
+}
+function upgradeGuerraBelt(){
+  if(guerraBeltTotal <= GUERRA_BELT_MIN_MS) return;
+  const cost = getGuerraUpgradeCost();
+  if(money < cost){
+    const btn = document.getElementById('btn-upg-guerra');
+    if(btn){ btn.style.borderColor='#c03010'; setTimeout(()=>btn.style.borderColor='',500); }
+    return;
+  }
+  money -= cost; moneyEl.textContent = money;
+  guerraBeltTotal = Math.max(GUERRA_BELT_MIN_MS, guerraBeltTotal - GUERRA_BELT_REDUCTION_MS);
+  fordBelt.bot.total = guerraBeltTotal;
+  guerraBeltUpgradeLevel++;
+  updateGuerraUpgradeUI();
+}
+function updateGuerraUpgradeUI(){
+  const atMax = guerraBeltTotal <= GUERRA_BELT_MIN_MS;
+  const statEl = document.getElementById('guerra-upg-stat');
+  const costEl = document.getElementById('upg-guerra-cost');
+  const btn    = document.getElementById('btn-upg-guerra');
+  if(statEl) statEl.textContent = `Ciclo: ${(guerraBeltTotal/1000).toFixed(1)}s · Mín: ${(GUERRA_BELT_MIN_MS/1000).toFixed(1)}s`;
+  if(costEl && btn){
+    if(atMax){ costEl.textContent = 'MÁXIMO'; btn.disabled = true; }
+    else costEl.textContent = '£' + getGuerraUpgradeCost();
+  }
+}
+
+
+    
+/* ══════════════════════════════════════════════
+   FORD BELT ANIMATION STATE
+══════════════════════════════════════════════ */
+const fordBeltWorkers = { top: [], bot: [] };
+const fordBeltPecas   = { top: [], bot: [] };
+let fordBeltWorkerFrame = 0;
+let fordBeltWorkerTimer = 0;
+const FORD_WORKER_FRAMES = ['M1.png','M2.png','M3.png','M4.png'];
+const FORD_NUM_WORKERS   = 5;
+const FORD_PECA_IMGS = {
+  pecas:    'PeçasPeça.png',
+  motor:    'MotorPeça.png',
+  carro:    'CarroPeça.png',
+  aviao:    'AviaoPeça.png',
+  arma:     'ArmaPeça.png',
+  uniforme: 'UniformePeça.png',
+};
+function initFordBeltVisuals(beltId, workersContainerId, itemsContainerId, workerArr, pecasArr, pecaImg){
+  const wContainer = document.getElementById(workersContainerId);
+  const iContainer = document.getElementById(itemsContainerId);
+  wContainer.innerHTML = '';
+  iContainer.innerHTML = '';
+  workerArr.length = 0;
+  pecasArr.length  = 0;
+
+for(let i = 0; i < FORD_NUM_WORKERS; i++){
+  const prefix = i === 0 ? '' : String(i + 1);
+  const img = document.createElement('img');
+  img.src = prefix + 'M1.png';             // '', '2', '3', '4', '5' + 'M1.png'
+  img._workerPrefix = prefix;   
+    img.className = 'ford-belt-worker';
+    img.style.left = (10 + i * 18) + '%';
+    img.style.imageRendering = 'pixelated';
+    img.style.height = '90%';
+    img.style.width  = 'auto';
+    img.style.position = 'absolute';
+    img.style.bottom   = '0';
+    wContainer.appendChild(img);
+    workerArr.push(img);
+  }
+
+  for(let i = 0; i < 3; i++){
+    const img = document.createElement('img');
+    img.src = pecaImg;
+    img.className = 'ford-belt-item';
+    img.style.imageRendering = 'pixelated';
+    img.style.height   = '55%';
+    img.style.width    = 'auto';
+    img.style.position = 'absolute';
+    img.style.top      = '50%';
+    img.style.transform = 'translateY(-50%)';
+    img._beltX = (i / 3) * 110 - 10;
+    img.style.left = img._beltX + '%';
+    iContainer.appendChild(img);
+    pecasArr.push(img);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   CORREÇÃO BUG 1: ativarFord fixa dimensões
+   da belt-area no momento da ativação, usando
+   position:fixed com as coordenadas exatas do
+   game-area, imune ao painel de melhorias.
+══════════════════════════════════════════════ */
+function ativarFord(){
+  fordAtivo = true;
+
+  for(const w of workers){
+    w.moving = false; w._cb = null;
+    w.hideBall = true; w._render();
+    w.stopAllInteract();
+    w.el.style.display        = 'none';
+    w._spriteRed.style.display   = 'none';
+    w._spriteBlue.style.display  = 'none';
+    w._spriteGreen2.style.display  = 'none';
+    w._spriteOrange2.style.display = 'none';
+  }
+  for(const key of ['red','blue','green2','orange2']){
+    ST[key] = {working:null, queue:[]};
+    clearProg(key);
+  }
+
+  stRed.style.display='none'; stBlue.style.display='none';
+  stGreen2.style.display='none'; stOrange2.style.display='none';
+  stYellow.style.display='none';
+  stRedSpriteEl.style.display='none'; stBlueSpriteEl.style.display='none';
+  stRedLoop.active=false; sparkTimer=99999;
+
+  const beltArea = document.getElementById('ford-belt-area');
+  const beltBot  = document.getElementById('ford-belt-bot');
+  const topLabel = document.getElementById('ford-belt-top-label');
+  const topEarn  = document.getElementById('ford-belt-top-earn');
+  const botLabel = document.getElementById('ford-belt-bot-label');
+  const botEarn  = document.getElementById('ford-belt-bot-earn');
+
+  if(automoveisAtivo || avioesAtivo){
+    const isAviao = avioesAtivo;
+    topLabel.textContent = isAviao ? '✈ AVIÕES' : '🚗 AUTOMÓVEIS';
+    let reward;
+if(avioesRewardUpgraded) reward = 400;
+else if(avioesAtivo) reward = REWARD_AVIOES;
+else if(automoveisUpgraded) reward = REWARD_AUTOMOVEIS_UPGRADE;
+else reward = Math.round(REWARD_AUTOMOVEIS * 1.15); // +15% fordismo sem borracha
+    topEarn.textContent = '£'+reward+'/ciclo';
+    fordBelt.top.reward = reward;
+    fordBelt.top.total = stationDur.green2 + stationDur.orange2;
+    beltBot.style.display = 'none';
+    fordBelt.bot.active = false;
+  } else {
+    topLabel.textContent = '🔩 PEÇAS MECÂNICAS';
+    topEarn.textContent  = '£'+REWARD+'/ciclo';
+    fordBelt.top.reward = REWARD;
+    fordBelt.top.total = stationDur.green2 + stationDur.orange2;
+    if(motoresUnlocked){
+      beltBot.style.display = 'flex';
+      botLabel.textContent = '⚙ PEQUENOS MOTORES';
+      botEarn.textContent  = '£'+REWARD_MOTOR+'/ciclo';
+      fordBelt.bot.reward = REWARD_MOTOR;
+      fordBelt.bot.total = motorDur.green2 + motorDur.orange2;
+      fordBelt.bot.active = true;
+    } else {
+      beltBot.style.display = 'none';
+      fordBelt.bot.active = false;
+      // Remove botão de motores do painel — não é mais possível comprar após fordismo
+      document.getElementById('btn-motores').style.display = 'none';
+    }
+  }
+
+  fordBelt.top.elapsed = 0;
+  fordBelt.bot.elapsed = 0;
+  fordBeltWorkerTimer  = 0;
+  fordBeltWorkerFrame  = 0;
+
+  beltArea.classList.add('active');
+
+  // Fixa posição e tamanho da belt-area com base no game-area atual (imune ao painel)
+  const gaRect = gameArea.getBoundingClientRect();
+  beltArea.style.left   = gaRect.left + 'px';
+  beltArea.style.top    = gaRect.top  + 'px';
+  beltArea.style.width  = gaRect.width  + 'px';
+  beltArea.style.height = gaRect.height + 'px';
+
+const topPecaImg = avioesAtivo ? FORD_PECA_IMGS.aviao : automoveisAtivo ? FORD_PECA_IMGS.carro : FORD_PECA_IMGS.pecas;
+initFordBeltVisuals('ford-belt-top','ford-belt-top-workers','ford-belt-top-items',
+  fordBeltWorkers.top, fordBeltPecas.top, topPecaImg);
+  if(fordBelt.bot.active){
+    initFordBeltVisuals('ford-belt-bot','ford-belt-bot-workers','ford-belt-bot-items',
+  fordBeltWorkers.bot, fordBeltPecas.bot, FORD_PECA_IMGS.motor);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   WORKER ASSIGNMENT
+══════════════════════════════════════════════ */
+function rebuildPecasToggleUI(){
+  const container=document.getElementById('pecas-toggle-btns');
+  container.innerHTML='';
+  if(fordAtivo){ container.innerHTML='<span style="font-size:9px;color:var(--dim);">Produção automática via esteiras</span>'; return; }
+  for(let i=0;i<workers.length;i++){
+    const w=workers[i]; const col=WORKER_COLORS[i];
+    const line=workerLine[w.id]||'pecas';
+    const btn=document.createElement('button');
+    btn.className='wtoggle avail'+(line==='pecas'?' on':'');
+    btn.textContent=i+1;
+    btn.style.background=line==='pecas'?col.fill:'#1a1208';
+    btn.style.color=line==='pecas'?'#1a1208':col.fill;
+    btn.style.borderColor=col.glow;
+    btn.onclick=()=>{ assignWorkerToLine(w.id,'pecas'); };
+    container.appendChild(btn);
+  }
+  if(!workers.length) container.innerHTML='<span style="font-size:9px;color:var(--dim);">Nenhum operário</span>';
+  const n=workers.filter(w=>(workerLine[w.id]||'pecas')==='pecas').length;
+  document.getElementById('pecas-assign-note').textContent=n+' operário(s) nesta linha';
+}
+
+function rebuildAutomoveisToggleUI(){
+  if(!automoveisAtivo && !avioesAtivo) return;
+  const container=document.getElementById('automoveis-toggle-btns');
+  container.innerHTML='';
+  if(fordAtivo){ container.innerHTML='<span style="font-size:9px;color:var(--dim);">Produção automática via esteiras</span>'; return; }
+  for(let i=0;i<workers.length;i++){
+    const w=workers[i]; const col=WORKER_COLORS[i];
+    const on = workerLine[w.id]==='automoveis';
+    const btn=document.createElement('button');
+    btn.className='wtoggle avail'+(on?' on':'');
+    btn.textContent=i+1;
+    btn.style.background=on?col.fill:'#1a1208';
+    btn.style.color=on?'#1a1208':col.fill;
+    btn.style.borderColor=col.glow;
+    btn.onclick=()=>{};
+    container.appendChild(btn);
+  }
+  if(!workers.length) container.innerHTML='<span style="font-size:9px;color:var(--dim);">Nenhum operário</span>';
+  const n=workers.filter(w=>workerLine[w.id]==='automoveis').length;
+  document.getElementById('automoveis-assign-note').textContent=n+' operário(s) nesta linha';
+}
+
+function rebuildMotoresToggleUI(){
+  if(!motoresUnlocked) return;
+  const container=document.getElementById('motores-toggle-btns');
+  if(!container) return;
+  container.innerHTML='';
+  if(fordAtivo){ container.innerHTML='<span style="font-size:9px;color:var(--dim);">Produção automática via esteiras</span>'; return; }
+  for(let i=0;i<workers.length;i++){
+    const w=workers[i]; const col=WORKER_COLORS[i];
+    const line=workerLine[w.id]||'pecas';
+    const btn=document.createElement('button');
+    btn.className='wtoggle avail'+(line==='motores'?' on':'');
+    btn.textContent=i+1;
+    btn.style.background=line==='motores'?col.fill:'#1a1208';
+    btn.style.color=line==='motores'?'#1a1208':col.fill;
+    btn.style.borderColor=col.glow;
+    btn.onclick=()=>{ assignWorkerToLine(w.id,'motores'); };
+    container.appendChild(btn);
+  }
+  if(!workers.length) container.innerHTML='<span style="font-size:9px;color:var(--dim);">Nenhum operário</span>';
+  const noteEl=document.getElementById('motores-assign-note');
+  const n=workers.filter(w=>workerLine[w.id]==='motores').length;
+  if(noteEl) noteEl.textContent=n+' operário(s) nesta linha';
+}
+
+function assignWorkerToLine(wid, newLine){
+  if(automoveisAtivo || avioesAtivo) return;
+  if(!motoresUnlocked && newLine==='motores') return;
+  if(workerLine[wid]===newLine) return;
+  workerLine[wid]=newLine;
+  const w=workers.find(x=>x.id===wid);
+  if(w) resetAndRerunWorker(w);
+  rebuildPecasToggleUI();
+  rebuildMotoresToggleUI();
+}
+
+function resetAndRerunWorker(w){
+  w.moving=false; w._cb=null;
+  w.waitingSprite=false; w.hideBall=false; w.darkness=0;
+  w._walking=false; w._walkSet='aw';
+  w._render();
+  w.stopAllInteract();
+  for(const key of ['red','blue','green2','orange2']){
+    const st=ST[key];
+    if(st.working===w){
+      st.working=null; clearProg(key);
+      if(st.queue.length>0){
+        const next=st.queue.shift();
+        st.working=next.worker;
+        moveAlongPath(next.worker,queuePos(stElFor(key),0).x,queuePos(stElFor(key),0).y,next.onGranted);
+      }
+    }
+    st.queue=st.queue.filter(item=>item.worker!==w);
+  }
+  setTimeout(()=>{ if(alive) runWorker(w); }, 200);
+}
+
+/* ══════════════════════════════════════════════
+   PROGRESS BARS
+══════════════════════════════════════════════ */
+const FILL_MAP=()=>({red:fillRed,blue:fillBlue,green2:fillGreen2,orange2:fillOrange2});
+const WRAP_MAP=()=>({red:progRed,blue:progBlue,green2:progGreen2,orange2:progOrange2});
+
+function startProg(key,totalMs,onDone){
+  PROG[key]={elapsed:0,total:totalMs,onDone};
+  WRAP_MAP()[key].classList.add('show');
+  FILL_MAP()[key].style.width='0%';
+}
+function clearProg(key){
+  PROG[key]=null;
+  const wrap=WRAP_MAP()[key]; const fill=FILL_MAP()[key];
+  wrap.classList.remove('show');
+  fill.style.transition='none'; fill.style.width='0%';
+}
+function tickProg(key,dtMs){
+  const p=PROG[key]; if(!p)return;
+  p.elapsed+=dtMs*speedMult;
+  const pct=Math.min(p.elapsed/p.total,1)*100;
+  FILL_MAP()[key].style.transition='none';
+  FILL_MAP()[key].style.width=pct+'%';
+  if(p.elapsed>=p.total){const cb=p.onDone;clearProg(key);if(cb)cb();}
+}
+
+/* ══════════════════════════════════════════════
+   STATION LOOP (RED SPRITE)
+══════════════════════════════════════════════ */
+function startStationRedLoop(){
+  stRedLoop.frame=0; stRedLoop.timer=0; stRedLoop.active=true;
+  stRedSpriteEl.style.display='block';
+  stRedSpriteEl.src=STATION_F_FRAMES[0];
+  stRedSpriteEl.onerror=()=>{stRedSpriteEl.style.display='none';stRedLoop.active=false;};
+}
+function tickStationRedLoop(dtMs){
+  if(!stRedLoop.active)return;
+  stRedLoop.timer+=dtMs;
+  const frameDur=Math.max(60,280/speedMult);
+  if(stRedLoop.timer>=frameDur){
+    stRedLoop.timer-=frameDur;
+    stRedLoop.frame=(stRedLoop.frame+1)%STATION_F_FRAMES.length;
+    stRedSpriteEl.src=STATION_F_FRAMES[stRedLoop.frame];
+  }
+}
+
+/* ══════════════════════════════════════════════
+   EFFECTS
+══════════════════════════════════════════════ */
+function emitSmoke(pos,count){
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const s=document.createElement('div'); s.className='smoke-puff';
+      const sz=16+Math.random()*14;
+      s.style.width=sz+'px'; s.style.height=sz+'px';
+      s.style.left=(pos.x+(Math.random()-0.5)*30)+'px'; s.style.top=(pos.y-10)+'px';
+      gameArea.appendChild(s); setTimeout(()=>s.remove(),1900);
+    },i*120);
+  }
+}
+function emitSpark(){
+  if(automoveisAtivo || avioesAtivo || motoresUnlocked) return;
+  const c=center(stBlue);
+  const px=c.x+SPARK_CONFIG.offsetX, py=c.y+SPARK_CONFIG.offsetY;
+  const colors=['#ffe060','#ffcc00','#ffffff','#ffaa20'];
+  for(let i=0;i<SPARK_CONFIG.count;i++){
+    const el=document.createElement('div'); el.className='spark-particle';
+    const angle=Math.random()*Math.PI*2, dist=12+Math.random()*28;
+    const tx=Math.cos(angle)*dist, ty=Math.sin(angle)*dist-10;
+    const sz=2+Math.random()*4, dur=0.35+Math.random()*0.4;
+    const col=colors[Math.floor(Math.random()*colors.length)];
+    el.style.cssText=`left:${px}px;top:${py}px;--tx:${tx}px;--ty:${ty}px;--sz:${sz}px;--dur:${dur}s;--col:${col};`;
+    gameArea.appendChild(el); setTimeout(()=>el.remove(),dur*1000+100);
+  }
+}
+function tickSpark(dtMs){
+  sparkTimer+=dtMs;
+  if(sparkTimer>=SPARK_CONFIG.intervalMs){sparkTimer-=SPARK_CONFIG.intervalMs;emitSpark();}
+}
+
+/* ══════════════════════════════════════════════
+   STATION QUEUE
+══════════════════════════════════════════════ */
+function stElFor(key){ return{red:stRed,blue:stBlue,green2:stGreen2,orange2:stOrange2}[key]; }
+
+function requestSt(key,worker,onGranted){
+  const st=ST[key]; const stEl=stElFor(key);
+  if(!st.working){
+    st.working=worker;
+    moveAlongPath(worker,queuePos(stEl,0).x,queuePos(stEl,0).y,onGranted);
+  } else {
+    const qIdx=st.queue.length;
+    st.queue.push({worker,onGranted});
+    moveAlongPath(worker,queuePos(stEl,qIdx+1).x,queuePos(stEl,qIdx+1).y,()=>{
+      worker.waitingSprite=true; worker._walking=false; worker._render();
+    });
+  }
+}
+function releaseSt(key){
+  const st=ST[key]; const stEl=stElFor(key);
+  st.working=null;
+  if(st.queue.length>0){
+    const next=st.queue.shift();
+    st.working=next.worker;
+    next.worker.waitingSprite=false;
+    st.queue.forEach((item,i)=>{ moveAlongPath(item.worker,queuePos(stEl,i+1).x,queuePos(stEl,i+1).y,()=>{}); });
+    moveAlongPath(next.worker,queuePos(stEl,0).x,queuePos(stEl,0).y,next.onGranted);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   PATHFINDING
+══════════════════════════════════════════════ */
+const GRID_SIZE=22;
+function getObstacleRects(){
+  const rects=[], gr=gameArea.getBoundingClientRect(), margin=32;
+  for(const el of [stRed,stBlue,stGreen2,stOrange2,stYellow]){
+    if(!el||el.style.display==='none') continue;
+    const r=el.getBoundingClientRect();
+    rects.push({x1:r.left-gr.left-margin,y1:r.top-gr.top-margin,x2:r.right-gr.left+margin,y2:r.bottom-gr.top+margin});
+  }
+  return rects;
+}
+function isBlocked(wx,wy,obs){ for(const o of obs){ if(wx>=o.x1&&wx<=o.x2&&wy>=o.y1&&wy<=o.y2)return true; } return false; }
+function gKey(gx,gy){ return(gx<<16)|(gy&0xFFFF); }
+function findPath(sx,sy,ex,ey){
+  const W=gameArea.clientWidth, H=gameArea.clientHeight;
+  const obs=getObstacleRects();
+  const gsx=Math.round(sx/GRID_SIZE), gsy=Math.round(sy/GRID_SIZE);
+  const gex=Math.round(ex/GRID_SIZE), gey=Math.round(ey/GRID_SIZE);
+  if(gsx===gex&&gsy===gey)return[{x:ex,y:ey}];
+  const DIRS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const open=new Map(), closed=new Set();
+  function h(gx,gy){ const dx=gx-gex,dy=gy-gey; return Math.sqrt(dx*dx+dy*dy); }
+  open.set(gKey(gsx,gsy),{gx:gsx,gy:gsy,g:0,f:h(gsx,gsy),parent:null});
+  let iters=0;
+  while(open.size>0&&iters++<4000){
+    let best=null;
+    for(const n of open.values()){ if(!best||n.f<best.f)best=n; }
+    const cur=best;
+    open.delete(gKey(cur.gx,cur.gy));
+    const ck=gKey(cur.gx,cur.gy);
+    if(closed.has(ck))continue;
+    closed.add(ck);
+    if(cur.gx===gex&&cur.gy===gey){
+      const path=[]; let c=cur;
+      while(c){path.unshift({x:c.gx*GRID_SIZE,y:c.gy*GRID_SIZE});c=c.parent;}
+      path[path.length-1]={x:ex,y:ey};
+      return path;
+    }
+    for(const [dx,dy] of DIRS){
+      const nx=cur.gx+dx, ny=cur.gy+dy;
+      const wx=nx*GRID_SIZE, wy=ny*GRID_SIZE;
+      if(wx<0||wy<0||wx>W||wy>H)continue;
+      const nk=gKey(nx,ny);
+      if(closed.has(nk))continue;
+      if((nx!==gex||ny!==gey)&&isBlocked(wx,wy,obs))continue;
+      const moveCost=(dx!==0&&dy!==0)?1.414:1;
+      const gCost=cur.g+moveCost;
+      const existing=open.get(nk);
+      if(!existing||gCost<existing.g){ open.set(nk,{gx:nx,gy:ny,g:gCost,f:gCost+h(nx,ny),parent:cur}); }
+    }
+  }
+  return[{x:ex,y:ey}];
+}
+function moveAlongPath(worker,tx,ty,finalCb){
+  const path=findPath(worker.x,worker.y,tx,ty);
+  if(!path.length){finalCb?.();return;}
+  let idx=0;
+  function step(){
+    while(idx<path.length-1){
+      if(Math.hypot(path[idx].x-worker.x,path[idx].y-worker.y)<GRID_SIZE*0.8) idx++;
+      else break;
+    }
+    if(idx>=path.length){finalCb?.();return;}
+    const target=path[idx];
+    if(Math.hypot(target.x-worker.x,target.y-worker.y)<6){
+      idx++;
+      if(idx>=path.length){finalCb?.();return;}
+      step(); return;
+    }
+    worker.moveTo(target.x,target.y,()=>{ idx++; step(); });
+  }
+  step();
+}
+
+/* ══════════════════════════════════════════════
+   WORKER CLASS
+══════════════════════════════════════════════ */
+class Worker{
+  constructor(id){
+    this.id=id; this.color=WORKER_COLORS[id];
+    this.darkness=0; this.x=this.y=this.targetX=this.targetY=0;
+    this.moving=false; this._cb=null;
+    this._sprFrame=0; this._sprTimer=0; this._walking=false; this._useWalk=false;
+    this.facingRight=true; this._walkSet='aw';
+    this.hideBall=false; this.waitingSprite=false;
+    this._walkFrames=getWalkFrames(id); this._carryFrames=getCarryFrames(id);
+    this._entryFrames=getEntryFrames(id); this._moveFrames=getMoveFrames(id);
+
+    this._redInteract  ={phase:null,frame:0,timer:0,onDone:null};
+    this._green2Interact={phase:null,frame:0,timer:0,onDone:null};
+    this._blueInteract ={active:false,frame:0,timer:0};
+    this._orange2Interact={active:false,frame:0,timer:0};
+
+    this.el=document.createElement('div');
+    this.el.className='worker'; this.el.id='worker-'+id;
+    gameArea.appendChild(this.el);
+
+    this._img=document.createElement('img');
+    this._img.style.cssText='width:100%;height:100%;image-rendering:pixelated;object-fit:contain;display:none;';
+    this._img.onerror=()=>{this._useWalk=false;this._render();};
+    this._img.onload=()=>{this._useWalk=true;this._render();};
+    this._img.src=this._walkFrames[0];
+    this.el.appendChild(this._img);
+
+    this._spriteRed=document.createElement('img');
+    this._spriteRed.className='worker-station-sprite';
+    gameArea.appendChild(this._spriteRed);
+
+    this._spriteGreen2=document.createElement('img');
+    this._spriteGreen2.className='worker-station-sprite';
+    gameArea.appendChild(this._spriteGreen2);
+
+    this._spriteBlue=document.createElement('img');
+    this._spriteBlue.className='worker-blue-sprite';
+    gameArea.appendChild(this._spriteBlue);
+
+    this._spriteOrange2=document.createElement('img');
+    this._spriteOrange2.className='worker-blue-sprite';
+    gameArea.appendChild(this._spriteOrange2);
+
+    this._render(); this.syncSpritePos();
+  }
+
+  syncSpritePos(){
+    const gr=gameArea.getBoundingClientRect();
+    const myLine = workerLine[this.id] || 'pecas';
+    const usesGreen = (myLine==='motores' || myLine==='automoveis');
+
+    const st1 = usesGreen ? stGreen2 : stRed;
+    const r1=st1.getBoundingClientRect();
+    this._spriteRed.style.left=(r1.left-gr.left-38)+'px';
+    this._spriteRed.style.top=(r1.top-gr.top-100)+'px';
+
+    const rg=stGreen2.getBoundingClientRect();
+    this._spriteGreen2.style.left=(rg.left-gr.left-38)+'px';
+    this._spriteGreen2.style.top=(rg.top-gr.top-100)+'px';
+
+    const st2 = usesGreen ? stOrange2 : stBlue;
+    const r2=st2.getBoundingClientRect();
+    this._spriteBlue.style.left=(r2.left-gr.left-10)+'px';
+    this._spriteBlue.style.top=(r2.top-gr.top-100)+'px';
+
+    const ro=stOrange2.getBoundingClientRect();
+    this._spriteOrange2.style.left=(ro.left-gr.left-10)+'px';
+    this._spriteOrange2.style.top=(ro.top-gr.top-100)+'px';
+  }
+
+  _render(){
+    if(this.hideBall){this.el.style.display='none';return;}
+    this.el.style.display='block';
+    if(this._useWalk){
+      this.el.classList.add('sprite-walking');
+      this.el.style.background='transparent'; this.el.style.boxShadow='none'; this.el.style.borderRadius='0';
+      this._img.style.display='block';
+      this._img.style.transform=this.facingRight?'scaleX(-1)':'scaleX(1)';
+      if(this.waitingSprite){ this._img.src=this._walkFrames[1]; }
+      else if(!this._walking){ this._img.src=this._walkSet==='c'?this._carryFrames[0]:this._walkFrames[0]; }
+    } else {
+      this.el.classList.remove('sprite-walking');
+      this.el.style.width='28px'; this.el.style.height='28px'; this.el.style.borderRadius='50%';
+      this._img.style.display='none';
+      let hex=this.color.fill;
+      if(this.darkness===1)hex=_darken(hex,0.38);
+      if(this.darkness===2)hex=_darken(hex,0.68);
+      this.el.style.background=hex;
+      const g=this.darkness===0?16:7;
+      this.el.style.boxShadow=`0 0 ${g}px ${this.color.glow},0 0 ${g*2}px ${this.color.glow}55`;
+    }
+  }
+  setPos(x,y){ this.x=x;this.y=y; this.el.style.left=x+'px'; this.el.style.top=y+'px'; }
+  moveTo(x,y,cb){
+    this.facingRight=x>this.x; this.targetX=x; this.targetY=y;
+    this.moving=true; this._cb=cb; this._walking=true; this._sprTimer=0; this._render();
+  }
+  stopMoving(){ this.moving=false; this._walking=false; this._render(); }
+  darken(level){ this.darkness=level; this._render(); }
+
+  tickWalkSprite(dtMs){
+    if(!this._walking||!this._useWalk)return;
+    this._sprTimer+=dtMs;
+    const is10x=speedMult===10;
+    const dur=Math.max(60,(is10x?300:150)/Math.max(1,speedMult*0.5));
+    if(this._sprTimer>=dur){
+      this._sprTimer-=dur;
+      if(is10x){ this._sprFrame=this._sprFrame===0?2:0; }
+      else { this._sprFrame=(this._sprFrame+1)%4; }
+      this._img.src=(this._walkSet==='c'?this._carryFrames:this._walkFrames)[this._sprFrame];
+    }
+  }
+
+  startRedInteract(onDone){
+    const si=this._redInteract;
+    si.phase='entry'; si.frame=0; si.timer=0; si.onDone=onDone;
+    this._spriteRed.style.display='block';
+    this._spriteRed.src=this._entryFrames[0];
+    this._spriteRed.onerror=()=>{ this._spriteRed.style.display='none'; si.phase=null; if(si.onDone){const cb=si.onDone;si.onDone=null;cb();} };
+  }
+  stopRedInteract(){
+    const si=this._redInteract; si.phase=null;
+    this._spriteRed.style.display='none'; this._spriteRed.src='';
+    const src=automoveisAtivo||avioesAtivo?stGreen2:stRed;
+    const c=center(src); emitSmoke({x:c.x-40,y:c.y},4);
+  }
+  tickRedInteract(dtMs){
+    const si=this._redInteract; if(!si.phase)return;
+    const frameDur=Math.max(60,300/speedMult);
+    si.timer+=dtMs;
+    if(si.phase==='entry'&&si.timer>=frameDur){
+      si.timer-=frameDur; si.frame++;
+      if(si.frame<this._entryFrames.length){ this._spriteRed.src=this._entryFrames[si.frame]; }
+      else {
+        si.phase='hold'; this._spriteRed.src=this._entryFrames[2];
+        const src=(automoveisAtivo||avioesAtivo||motoresUnlocked)?stGreen2:stRed;
+        emitSmoke({x:center(src).x-40,y:center(src).y},3);
+        const cb=si.onDone; si.onDone=null; if(cb)cb();
+      }
+    }
+  }
+
+  startGreen2Interact(onDone){
+    const si=this._green2Interact;
+    si.phase='entry'; si.frame=0; si.timer=0; si.onDone=onDone;
+    this._spriteGreen2.style.display='block';
+    this._spriteGreen2.src=this._entryFrames[0];
+    this._spriteGreen2.onerror=()=>{ this._spriteGreen2.style.display='none'; si.phase=null; if(si.onDone){const cb=si.onDone;si.onDone=null;cb();} };
+  }
+  stopGreen2Interact(){
+    const si=this._green2Interact; si.phase=null;
+    this._spriteGreen2.style.display='none'; this._spriteGreen2.src='';
+    emitSmoke({x:center(stGreen2).x-40,y:center(stGreen2).y},3);
+  }
+  tickGreen2Interact(dtMs){
+    const si=this._green2Interact; if(!si.phase)return;
+    const frameDur=Math.max(60,300/speedMult);
+    si.timer+=dtMs;
+    if(si.phase==='entry'&&si.timer>=frameDur){
+      si.timer-=frameDur; si.frame++;
+      if(si.frame<this._entryFrames.length){ this._spriteGreen2.src=this._entryFrames[si.frame]; }
+      else {
+        si.phase='hold'; this._spriteGreen2.src=this._entryFrames[2];
+        emitSmoke({x:center(stGreen2).x-40,y:center(stGreen2).y},2);
+        const cb=si.onDone; si.onDone=null; if(cb)cb();
+      }
+    }
+  }
+
+  startBlueInteract(){
+    const bi=this._blueInteract; bi.active=true; bi.frame=0; bi.timer=0;
+    this._spriteBlue.style.display='block'; this._spriteBlue.src=this._moveFrames[0];
+  }
+  stopBlueInteract(){
+    const bi=this._blueInteract; bi.active=false;
+    this._spriteBlue.style.display='none'; this._spriteBlue.src='';
+  }
+  tickBlueInteract(dtMs){
+    const bi=this._blueInteract; if(!bi.active)return;
+    const frameDur=Math.max(60,220/speedMult); bi.timer+=dtMs;
+    if(bi.timer>=frameDur){
+      bi.timer=0; bi.frame=(bi.frame+1)%this._moveFrames.length;
+      this._spriteBlue.src=this._moveFrames[bi.frame];
+    }
+  }
+
+  startOrange2Interact(){
+    const oi=this._orange2Interact; oi.active=true; oi.frame=0; oi.timer=0;
+    this._spriteOrange2.style.display='block'; this._spriteOrange2.src=this._moveFrames[0];
+  }
+  stopOrange2Interact(){
+    const oi=this._orange2Interact; oi.active=false;
+    this._spriteOrange2.style.display='none'; this._spriteOrange2.src='';
+  }
+  tickOrange2Interact(dtMs){
+    const oi=this._orange2Interact; if(!oi.active)return;
+    const frameDur=Math.max(60,220/speedMult); oi.timer+=dtMs;
+    if(oi.timer>=frameDur){
+      oi.timer=0; oi.frame=(oi.frame+1)%this._moveFrames.length;
+      this._spriteOrange2.src=this._moveFrames[oi.frame];
+    }
+  }
+
+  tickAllInteract(dtMs){
+    this.tickRedInteract(dtMs);
+    this.tickGreen2Interact(dtMs);
+    this.tickBlueInteract(dtMs);
+    this.tickOrange2Interact(dtMs);
+  }
+
+  stopAllInteract(){
+    this._redInteract.phase=null; this._spriteRed.style.display='none'; this._spriteRed.src='';
+    this._green2Interact.phase=null; this._spriteGreen2.style.display='none'; this._spriteGreen2.src='';
+    this._blueInteract.active=false; this._spriteBlue.style.display='none'; this._spriteBlue.src='';
+    this._orange2Interact.active=false; this._spriteOrange2.style.display='none'; this._spriteOrange2.src='';
+  }
+}
+
+function _darken(hex,amt){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return`rgb(${~~(r*(1-amt))},${~~(g*(1-amt))},${~~(b*(1-amt))})`;
+}
+
+/* ══════════════════════════════════════════════
+   WORKER STATE MACHINE
+══════════════════════════════════════════════ */
+function runWorker(w){
+  if(!alive) return;
+  w.darken(0);
+  w.waitingSprite = false;
+  w._walkSet = 'aw';
+  w._render();
+
+  const line = workerLine[w.id] || 'pecas';
+  if(line === 'motores' && motoresUnlocked) _startMotorCycle(w);
+  else if(line === 'automoveis' && (automoveisAtivo || avioesAtivo)) _startAutoCycle(w);
+  else _startPecasCycle(w);
+}
+
+/* ── Peças Mecânicas ── */
+function _startPecasCycle(w){
+  if(!alive)return;
+  moveAlongPath(w,queuePos(stRed,0).x,queuePos(stRed,0).y,()=>requestSt('red',w,()=>_atRed(w)));
+}
+function _atRed(w){
+  if(!alive)return;
+  w.waitingSprite=false; w.hideBall=true; w._render();
+  w.startRedInteract(()=>{
+    startProg('red',stationDur.red,()=>{
+      if(!alive)return;
+      w.stopRedInteract(); releaseSt('red'); w.darken(1); _goToBlue(w);
+    });
+  });
+}
+function _goToBlue(w){
+  if(!alive)return;
+  w.hideBall=false; w._render();
+  moveAlongPath(w,queuePos(stBlue,0).x,queuePos(stBlue,0).y,()=>requestSt('blue',w,()=>_atBlue(w)));
+}
+function _atBlue(w){
+  if(!alive)return;
+  w.hideBall=true; w._render();
+  w.startBlueInteract();
+  startProg('blue',stationDur.blue,()=>{
+    if(!alive)return;
+    w.stopBlueInteract(); w.hideBall=false;
+    w._walkSet='c'; w._sprFrame=0; w._render();
+    releaseSt('blue'); w.darken(2); _goToYellow(w,'pecas');
+  });
+}
+
+/* ── Automóveis e Aviões (ciclo compartilhado) ── */
+function _startAutoCycle(w){
+  if(!alive)return;
+  moveAlongPath(w,queuePos(stGreen2,0).x,queuePos(stGreen2,0).y,()=>requestSt('green2',w,()=>_atGreen2_auto(w)));
+}
+function _atGreen2_auto(w){
+  if(!alive)return;
+  w.waitingSprite=false; w.hideBall=true; w._render();
+  w.startRedInteract(()=>{
+    startProg('green2',stationDur.green2,()=>{
+      if(!alive)return;
+      w.stopRedInteract(); w.hideBall=false; w._render();
+      w.darken(1); releaseSt('green2'); _goToOrange2_auto(w);
+    });
+  });
+}
+function _goToOrange2_auto(w){
+  if(!alive)return;
+  moveAlongPath(w,queuePos(stOrange2,0).x,queuePos(stOrange2,0).y,()=>requestSt('orange2',w,()=>_atOrange2_auto(w)));
+}
+function _atOrange2_auto(w){
+  if(!alive)return;
+  w.hideBall=true; w._render();
+  w.startBlueInteract();
+  startProg('orange2',stationDur.orange2,()=>{
+    if(!alive)return;
+    w.stopBlueInteract(); w.hideBall=false;
+    w._walkSet='c'; w._sprFrame=0; w._render();
+    releaseSt('orange2'); w.darken(2); _goToYellow(w,'automoveis');
+  });
+}
+
+/* ── Pequenos Motores ── */
+function _startMotorCycle(w){
+  if(!alive)return;
+  moveAlongPath(w,queuePos(stGreen2,0).x,queuePos(stGreen2,0).y,()=>requestSt('green2',w,()=>_atGreen2_motor(w)));
+}
+function _atGreen2_motor(w){
+  if(!alive)return;
+  if(workerLine[w.id]!=='motores'){ releaseSt('green2'); runWorker(w); return; }
+  w.waitingSprite=false; w.hideBall=true; w._render();
+  w.startGreen2Interact(()=>{
+    startProg('green2',motorDur.green2,()=>{
+      if(!alive)return;
+      if(workerLine[w.id]!=='motores'){
+        w.stopGreen2Interact(); clearProg('green2'); releaseSt('green2'); runWorker(w); return;
+      }
+      w.stopGreen2Interact(); w.hideBall=false; w._render();
+      w.darken(1); releaseSt('green2'); _goToOrange2_motor(w);
+    });
+  });
+}
+function _goToOrange2_motor(w){
+  if(!alive)return;
+  moveAlongPath(w,queuePos(stOrange2,0).x,queuePos(stOrange2,0).y,()=>requestSt('orange2',w,()=>_atOrange2_motor(w)));
+}
+function _atOrange2_motor(w){
+  if(!alive)return;
+  if(workerLine[w.id]!=='motores'){ releaseSt('orange2'); runWorker(w); return; }
+  w.hideBall=true; w._render();
+  w.startOrange2Interact();
+  startProg('orange2',motorDur.orange2,()=>{
+    if(!alive)return;
+    if(workerLine[w.id]!=='motores'){
+      w.stopOrange2Interact(); w.hideBall=false; releaseSt('orange2'); runWorker(w); return;
+    }
+    w.stopOrange2Interact(); w.hideBall=false;
+    w._walkSet='c'; w._sprFrame=0; w._render();
+    releaseSt('orange2'); w.darken(2); _goToYellow(w,'motores');
+  });
+}
+
+/* ── Entrega ── */
+function _goToYellow(w,line){
+  if(!alive)return;
+  moveAlongPath(w,center(stYellow).x,center(stYellow).y,()=>{ if(!alive)return; _atYellow(w,line); });
+}
+function _atYellow(w,line){
+  cycles++; cycleEl.textContent=cycles;
+  let reward;
+  if(line==='automoveis'){
+    if(avioesRewardUpgraded) reward = 400;
+    else if(avioesAtivo) reward = REWARD_AVIOES;
+    else reward = automoveisUpgraded ? REWARD_AUTOMOVEIS_UPGRADE : REWARD_AUTOMOVEIS;
+  } else if(line==='motores'){
+    reward = REWARD_MOTOR;
+  } else {
+    reward = REWARD;
+  }
+  const c=center(stYellow);
+  addMoney(reward,c.x,c.y-40);
+  stYellow.style.boxShadow='0 0 40px rgba(192,152,32,0.9),inset 0 0 20px rgba(192,152,32,0.2),2px 2px 0 rgba(0,0,0,0.4)';
+  setTimeout(()=>{stYellow.style.boxShadow='0 0 16px rgba(192,152,32,0.4),inset 0 0 20px rgba(192,152,32,0.1),2px 2px 0 rgba(0,0,0,0.4)';},380);
+  setTimeout(()=>runWorker(w),280);
+}
+
+/* ══════════════════════════════════════════════
+   GAME LOOP
+══════════════════════════════════════════════ */
+function loop(ts){
+  if(!evento1879Disparado && gameYear===1879 && gameSeason===3){
+    evento1879Disparado = true;
+    abrirEventoHistorico('evento-1879-modal');
+  }
+  if(!evento1899Disparado && gameYear===1899){
+    evento1899Disparado = true;
+    abrirEventoHistorico('evento-1899-modal');
+  }
+  if(!evento1888Disparado && gameYear===1888){
+    evento1888Disparado = true;
+    abrirEventoHistorico('evento-1888-modal');
+  }
+  if(!evento1907Disparado && gameYear===1907){
+    evento1907Disparado = true;
+    if(automoveisAtivo){
+      abrirEventoHistorico('evento-1907-auto-modal');
+    } else if(!automoveisAtivo && !avioesAtivo){
+      abrirEventoHistorico('evento-1907-aviao-modal');
+    }
+  }
+  if(!evento1913Disparado && gameYear===1913){
+    evento1913Disparado = true;
+    abrirEventoHistorico('evento-1913-modal');
+  }
+  if(!eventoIncendio1893Disparado && gameYear===1893 && gameSeason===0 && usouLampiao){
+    eventoIncendio1893Disparado = true;
+    abrirEventoHistorico('evento-1893-modal');
+  }
+  if(!eventoGuerra1914Disparado && gameYear===1914 && gameSeason===3 && avioesAtivo){
+    eventoGuerra1914Disparado = true;
+    abrirEventoHistorico('evento-1914-modal');
+  }
+  if(!eventoGuerra1915Disparado && gameYear===1915 && gameSeason===2){
+  eventoGuerra1915Disparado = true;
+  abrirEvento1915(); // usa essa em vez de abrirEventoHistorico diretamente
+}
+    if(!eventoDireitos1921Disparado && gameYear===1921){
+  eventoDireitos1921Disparado = true;
+  abrirEventoHistorico('evento-1921-modal');
+}
+
+  if(!lastTS) lastTS=ts;
+  const dt=Math.min(ts-lastTS, MAX_DELTA_MS); lastTS=ts;
+
+  if(alive && !paused && !eventoAtivo){
+    const step=BASE_SPEED*speedMult*(dt/1000);
+
+    if(fordAtivo){
+      fordBeltWorkerTimer += dt * speedMult;
+      const workerFrameDur = Math.max(150, 600 / speedMult);
+      if(fordBeltWorkerTimer >= workerFrameDur){
+        fordBeltWorkerTimer -= workerFrameDur;
+        fordBeltWorkerFrame = (fordBeltWorkerFrame + 1) % FORD_WORKER_FRAMES.length;
+        const frameIdx = fordBeltWorkerFrame; // 0,1,2,3
+for(const img of fordBeltWorkers.top){
+  img.src = (img._workerPrefix || '') + FORD_WORKER_FRAMES[frameIdx];
+}
+for(const img of fordBeltWorkers.bot){
+  img.src = (img._workerPrefix || '') + FORD_WORKER_FRAMES[frameIdx];
+}
+      }
+
+      const pecaSpeedTop = speedMult * 3.5 * (dt / 1000);
+      for(const img of fordBeltPecas.top){
+        img._beltX += pecaSpeedTop;
+        if(img._beltX > 110) img._beltX = -15;
+        img.style.left = img._beltX + '%';
+      }
+
+      if(fordBelt.bot.active){
+        const pecaSpeedBot = speedMult * 2.5 * (dt / 1000);
+        for(const img of fordBeltPecas.bot){
+          img._beltX += pecaSpeedBot;
+          if(img._beltX > 110) img._beltX = -15;
+          img.style.left = img._beltX + '%';
+        }
+      }
+
+      fordBelt.top.elapsed += dt * speedMult;
+      const pctTop = Math.min(fordBelt.top.elapsed / fordBelt.top.total, 1) * 100;
+      const progTopEl = document.getElementById('ford-belt-top-prog');
+      if(progTopEl) progTopEl.style.width = pctTop + '%';
+      if(fordBelt.top.elapsed >= fordBelt.top.total){
+        fordBelt.top.elapsed = 0;
+        cycles++; cycleEl.textContent = cycles;
+        const beltRect = document.getElementById('ford-belt-top').getBoundingClientRect();
+        const gaRect   = gameArea.getBoundingClientRect();
+        addMoney(fordBelt.top.reward, beltRect.left - gaRect.left + beltRect.width/2, 20);
+      }
+
+      if(fordBelt.bot.active){
+        fordBelt.bot.elapsed += dt * speedMult;
+        const pctBot = Math.min(fordBelt.bot.elapsed / fordBelt.bot.total, 1) * 100;
+        const progBotEl = document.getElementById('ford-belt-bot-prog');
+        if(progBotEl) progBotEl.style.width = pctBot + '%';
+        if(fordBelt.bot.elapsed >= fordBelt.bot.total){
+          fordBelt.bot.elapsed = 0;
+          cycles++; cycleEl.textContent = cycles;
+          const beltBotRect = document.getElementById('ford-belt-bot').getBoundingClientRect();
+          const gaRect2 = gameArea.getBoundingClientRect();
+          addMoney(fordBelt.bot.reward, beltBotRect.left - gaRect2.left + beltBotRect.width/2, 100);
+        }
+      }
+    } else {
+      for(const w of workers){
+        w.tickWalkSprite(dt);
+        w.tickAllInteract(dt);
+        if(!w.moving)continue;
+        const dx=w.targetX-w.x, dy=w.targetY-w.y, d=Math.sqrt(dx*dx+dy*dy);
+        if(d<2){ w.setPos(w.targetX,w.targetY); w.stopMoving(); const cb=w._cb; w._cb=null; if(cb)cb(); }
+        else { const s=Math.min(step,d); w.setPos(w.x+dx/d*s,w.y+dy/d*s); }
+      }
+      tickProg('red',dt); tickProg('blue',dt); tickProg('green2',dt); tickProg('orange2',dt);
+      tickStationRedLoop(dt); tickSpark(dt);
+    }
+
+    seasonAccum+=dt*speedMult;
+    if(seasonAccum>=BASE_SEASON_MS){ seasonAccum-=BASE_SEASON_MS; advanceSeason(); }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ══════════════════════════════════════════════
+   SPAWN / HIRE
+══════════════════════════════════════════════ */
+function spawnWorker(id){
+  const w=new Worker(id); workers.push(w);
+  w.setPos(30,gameArea.clientHeight/2);
+  workerLine[id]=automoveisAtivo||avioesAtivo?'automoveis':'pecas';
+  w.syncSpritePos(); // CORREÇÃO: sincroniza após workerLine ser definido
+  rebuildBadges(); rebuildPecasToggleUI(); rebuildAutomoveisToggleUI();
+  runWorker(w);
+}
+
+function tryHire(){
+  if(workers.length>=MAX_WORKERS)return;
+  const cost=HIRE_COSTS[workers.length-1]||HIRE_COSTS[HIRE_COSTS.length-1];
+  if(money<cost){
+    hireBtn.style.borderColor='#9c2a10'; hireBtn.style.color='#e04020';
+    setTimeout(()=>{hireBtn.style.borderColor='';hireBtn.style.color='';},500); return;
+  }
+  money-=cost; moneyEl.textContent=money;
+  spawnWorker(workers.length); updateHireCostLabel();
+}
+
+/* ══════════════════════════════════════════════
+   CORREÇÃO BUG 4: updateHireCostLabel agora
+   sempre reseta disabled=false quando há vagas,
+   garantindo que o botão reative após o evento
+   de 1893 remover um worker.
+══════════════════════════════════════════════ */
+function updateHireCostLabel(){
+  const next=workers.length;
+  if(next>=MAX_WORKERS){
+    document.getElementById('hire-cost-label').textContent='Capacidade máxima';
+    hireBtn.disabled=true;
+  } else {
+    const cost = HIRE_COSTS[next-1] || HIRE_COSTS[HIRE_COSTS.length-1];
+    document.getElementById('hire-cost-label').textContent='Custo: £'+cost;
+    hireBtn.disabled=false; // CORREÇÃO: reabilita o botão quando há vagas
+  }
+}
+
+function rebuildBadges(){
+  bottomLeft.innerHTML='<span class="team-label">OPERÁRIOS:</span>';
+  for(let i=0;i<MAX_WORKERS;i++){
+    const b=document.createElement('div');
+    b.className='worker-badge'+(i<workers.length?' hired':'');
+    b.style.background=WORKER_COLORS[i].fill; b.style.borderColor=WORKER_COLORS[i].glow;
+    b.style.boxShadow=i<workers.length?`0 0 8px ${WORKER_COLORS[i].glow}`:'none';
+    bottomLeft.appendChild(b);
+  }
+  slotEl.textContent=MAX_WORKERS-workers.length;
+  expNumEl.textContent=BASE_EXPENSE+Math.max(0,workers.length-1)+(automoveisUpgraded?10:0)+despesaExtra;
+  updateHireCostLabel();
+}
+
+/* ══════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════ */
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id==='pecas-modal') rebuildPecasToggleUI();
+  if(id==='automoveis-modal') rebuildAutomoveisToggleUI();
+  if(id==='motores-modal') rebuildMotoresToggleUI();
+}
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function bgClose(e,id){ if(e.target.id===id)closeModal(id); }
+
+function tryUnlockMotores(){
+  if(motoresUnlocked) return;
+  if(automoveisAtivo || avioesAtivo) return; // segurança extra
+  if(money < MOTORES_UNLOCK_COST){
+    const btn = document.querySelector('#motores-locked-msg .upgrade-buy');
+    if(btn){ btn.style.borderColor='#c03010'; setTimeout(()=>btn.style.borderColor='',500); }
+    return;
+  }
+  money -= MOTORES_UNLOCK_COST;
+  moneyEl.textContent = money;
+  motoresUnlocked = true;
+
+  // Mostra estações de motores (ficam na posição 185px, mesma da linha de peças)
+  stGreen2.style.display = 'flex';
+  stOrange2.style.display = 'flex';
+
+  // Garante labels corretos de motores (não automóveis)
+  const lbl1 = document.getElementById('green2-main-label');
+  const lbl2 = document.getElementById('orange2-main-label');
+  if(lbl1) lbl1.textContent = 'MOTORES';
+  if(lbl2) lbl2.textContent = 'MOTORES';
+
+  document.getElementById('motores-cost-label').textContent = 'Linha ativa · £' + REWARD_MOTOR + '/ciclo';
+  document.getElementById('motores-lock-label').textContent = '✓ Desbloqueado';
+  document.getElementById('motores-locked-msg').style.display = 'none';
+  document.getElementById('motores-unlocked-content').style.display = 'flex';
+  updateMotorUpgradeUI('green2');
+  updateMotorUpgradeUI('orange2');
+  placeStations();
+  syncSpritePositions();
+  rebuildMotoresToggleUI();
+}
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+window.addEventListener('load',()=>{
+  // Esconde o jogo, deixa só o menu visível. Nada de jogo é iniciado aqui.
+  document.getElementById('hud-top').style.display = 'none';
+  document.getElementById('main-wrap').style.display = 'none';
+  document.getElementById('hud-bottom').style.display = 'none';
+  document.getElementById('pause-btn').style.display = 'none';
+  requestAnimationFrame(loop); // o loop já roda, mas fica "ocioso" — só anda o tempo quando alive && !paused, e isso só vira true depois de iniciar uma partida
+});
+window.addEventListener('resize',()=>{ if(!document.getElementById('main-menu').classList.contains('hidden')) return; placeStations(); syncSpritePositions(); });
+
+/* ══════════════════════════════════════════════
+   SAVE / LOAD
+══════════════════════════════════════════════ */
+const SAVE_VERSION = 1;
+
+function collectGameState(){
+  return {
+    _version: SAVE_VERSION,
+    money, cycles, speedMult,
+    gameSeason, gameYear, seasonAccum,
+    negativeSeasons, bankruptcyWarningShown,
+
+    automoveisAtivo, automoveisUpgraded,
+    avioesAtivo, avioesRewardUpgraded,
+    motoresUnlocked, eletrificado, fordAtivo,
+    despesaExtra,
+
+    guerraBeltTotal, guerraBeltUpgradeLevel,
+    participouGuerra, aderiu1921,
+    usouLampiao,
+    guerraRendaPassiva, guerraRendaLabel,
+
+    eventoIncendio1893Disparado, eventoGuerra1914Disparado,
+    eventoGuerra1915Disparado, eventoDireitos1921Disparado,
+    evento1879Disparado, evento1899Disparado, evento1888Disparado,
+    evento1907Disparado, evento1913Disparado,
+
+    stationDur, motorDur, upgradeLevel, motorUpgradeLevel,
+
+    fordBeltTop: { reward: fordBelt.top.reward, total: fordBelt.top.total },
+    fordBeltBot: { reward: fordBelt.bot.reward, total: fordBelt.bot.total, active: fordBelt.bot.active },
+
+    workersCount: workers.length,
+    workerLine: Object.assign({}, workerLine),
+  };
+}
+
+function saveGameToFile(){
+  const state = collectGameState();
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dataStr = `${SEASON_NAMES[gameSeason]}_${gameYear}`.toLowerCase();
+  a.href = url;
+  a.download = `pmc_save_${dataStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+
+function applyGameState(state){
+  if(!state || typeof state !== 'object'){
+    alert('Arquivo de save inválido.');
+    return false;
+  }
+
+  // Reset duro de qualquer partida em andamento antes de aplicar
+  hardResetRuntimeBeforeLoad();
+
+  money = state.money ?? -10;
+  cycles = state.cycles ?? 0;
+  speedMult = state.speedMult ?? 1;
+  setSpeed(speedMult);
+
+  gameSeason = state.gameSeason ?? 0;
+  gameYear = state.gameYear ?? START_YEAR;
+  seasonAccum = state.seasonAccum ?? 0;
+  negativeSeasons = state.negativeSeasons ?? 0;
+  bankruptcyWarningShown = state.bankruptcyWarningShown ?? false;
+
+  automoveisAtivo = state.automoveisAtivo ?? false;
+  automoveisUpgraded = state.automoveisUpgraded ?? false;
+  avioesAtivo = state.avioesAtivo ?? false;
+  avioesRewardUpgraded = state.avioesRewardUpgraded ?? false;
+  motoresUnlocked = state.motoresUnlocked ?? false;
+  eletrificado = state.eletrificado ?? false;
+  fordAtivo = state.fordAtivo ?? false;
+  despesaExtra = state.despesaExtra ?? 0;
+
+  guerraBeltTotal = state.guerraBeltTotal ?? 8000;
+  guerraBeltUpgradeLevel = state.guerraBeltUpgradeLevel ?? 0;
+  participouGuerra = state.participouGuerra ?? 0;
+  aderiu1921 = state.aderiu1921 ?? false;
+  usouLampiao = state.usouLampiao ?? true;
+  guerraRendaPassiva = state.guerraRendaPassiva ?? 0;
+  guerraRendaLabel = state.guerraRendaLabel ?? '';
+
+  eventoIncendio1893Disparado = state.eventoIncendio1893Disparado ?? false;
+  eventoGuerra1914Disparado = state.eventoGuerra1914Disparado ?? false;
+  eventoGuerra1915Disparado = state.eventoGuerra1915Disparado ?? false;
+  eventoDireitos1921Disparado = state.eventoDireitos1921Disparado ?? false;
+  evento1879Disparado = state.evento1879Disparado ?? false;
+  evento1899Disparado = state.evento1899Disparado ?? false;
+  evento1888Disparado = state.evento1888Disparado ?? false;
+  evento1907Disparado = state.evento1907Disparado ?? false;
+  evento1913Disparado = state.evento1913Disparado ?? false;
+
+  if(state.stationDur) Object.assign(stationDur, state.stationDur);
+  if(state.motorDur) Object.assign(motorDur, state.motorDur);
+  if(state.upgradeLevel) Object.assign(upgradeLevel, state.upgradeLevel);
+  if(state.motorUpgradeLevel) Object.assign(motorUpgradeLevel, state.motorUpgradeLevel);
+
+  // Reaplica visual de lâmpada/lampião
+  if(!usouLampiao){
+    document.getElementById('lampiao-esq').src = 'lampada.png';
+    document.getElementById('lampiao-dir').src = 'lampada.png';
+  }
+
+  // Reaplica linha de montagem Ford se necessário (sem cobrar custo de novo)
+  if(fordAtivo){
+    ativarFord();
+    if(state.fordBeltTop){
+      fordBelt.top.reward = state.fordBeltTop.reward;
+      fordBelt.top.total = state.fordBeltTop.total;
+      document.getElementById('ford-belt-top-earn').textContent = '£'+fordBelt.top.reward+'/ciclo';
+    }
+    if(state.fordBeltBot && state.fordBeltBot.active){
+      fordBelt.bot.reward = state.fordBeltBot.reward;
+      fordBelt.bot.total = state.fordBeltBot.total;
+      fordBelt.bot.active = true;
+      document.getElementById('ford-belt-bot').style.display = 'flex';
+      document.getElementById('ford-belt-bot-earn').textContent = '£'+fordBelt.bot.reward+'/ciclo';
+    }
+  } else {
+    // Reaplica automóveis/aviões/motores sem cobrar custo de novo
+    if(avioesAtivo){ ativarAvioes(); }
+    else if(automoveisAtivo){ ativarAutomoveis(); }
+    else if(motoresUnlocked){
+      stGreen2.style.display='flex'; stOrange2.style.display='flex';
+      document.getElementById('green2-main-label').textContent = 'MOTORES';
+      document.getElementById('orange2-main-label').textContent = 'MOTORES';
+      document.getElementById('motores-cost-label').textContent = 'Linha ativa · £'+REWARD_MOTOR+'/ciclo';
+      document.getElementById('motores-lock-label').textContent = '✓ Desbloqueado';
+      document.getElementById('motores-locked-msg').style.display = 'none';
+      document.getElementById('motores-unlocked-content').style.display = 'flex';
+      document.getElementById('btn-motores').style.display = 'flex';
+      placeStations();
+    }
+    if(eletrificado){
+      // já foi aplicado via aplicarEletrificacao() no save original;
+      // os valores de stationDur/motorDur salvos já refletem isso, não precisamos rodar de novo
+    }
+  }
+
+  if(participouGuerra > 0 && !fordAtivo){
+    const btnGuerra = document.getElementById('btn-guerra');
+    const label = participouGuerra === 1 ? '🔫 ARMAS DE FOGO' : '🪖 UNIFORMES';
+    btnGuerra.style.display = 'flex';
+    document.getElementById('btn-guerra-label').textContent = label;
+    document.getElementById('guerra-modal-title').textContent = label;
+  }
+
+  // Recria workers do zero, na quantidade salva, com a linha salva
+  const count = state.workersCount ?? 1;
+  const savedLines = state.workerLine || {};
+  for(let i=0;i<count;i++){
+    spawnWorker(i);
+    if(savedLines[i] !== undefined) workerLine[i] = savedLines[i];
+  }
+  for(const w of workers){ resetAndRerunWorker(w); }
+
+  rebuildBadges();
+  updateUpgradeUI('red'); updateUpgradeUI('blue');
+  updateUpgradeUI('green2'); updateUpgradeUI('orange2');
+  updateMotorUpgradeUI('green2'); updateMotorUpgradeUI('orange2');
+  updateGuerraUpgradeUI();
+
+  const age = 21 + (gameYear - START_YEAR);
+  charAgeEl.textContent = 'Idade: ' + age;
+  modalAgeEl.textContent = age;
+  dateEl.textContent = SEASON_NAMES[gameSeason] + ' ' + gameYear;
+  moneyEl.textContent = money;
+  cycleEl.textContent = cycles;
+
+  gameHasStarted = true;
+  alive = true;
+  actuallyBootGame();
+  return true;
+}
+
+function hardResetRuntimeBeforeLoad(){
+  // Limpa workers existentes (se veio de uma partida já aberta)
+  for(const w of workers){
+    if(w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el);
+    if(w._spriteRed && w._spriteRed.parentNode) w._spriteRed.parentNode.removeChild(w._spriteRed);
+    if(w._spriteBlue && w._spriteBlue.parentNode) w._spriteBlue.parentNode.removeChild(w._spriteBlue);
+    if(w._spriteGreen2 && w._spriteGreen2.parentNode) w._spriteGreen2.parentNode.removeChild(w._spriteGreen2);
+    if(w._spriteOrange2 && w._spriteOrange2.parentNode) w._spriteOrange2.parentNode.removeChild(w._spriteOrange2);
+  }
+  workers = [];
+  workerLine = {};
+  for(const key of ['red','blue','green2','orange2']){
+    ST[key] = {working:null, queue:[]};
+    clearProg(key);
+  }
+  document.getElementById('ford-belt-area').classList.remove('active');
+  document.getElementById('ford-belt-bot').style.display = 'none';
+  stRed.style.display='flex'; stBlue.style.display='flex';
+  stGreen2.style.display='none'; stOrange2.style.display='none';
+  stYellow.style.display='flex';
+  document.getElementById('btn-pecas').style.display='flex';
+  document.getElementById('btn-motores').style.display='flex';
+  document.getElementById('btn-automoveis').style.display='none';
+  document.getElementById('btn-guerra').style.display='none';
+}
+
+function menuHandleFileLoad(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e)=>{
+    try{
+      const state = JSON.parse(e.target.result);
+      applyGameState(state);
+    }catch(err){
+      alert('Não foi possível ler este arquivo de save.');
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = ''; // permite carregar o mesmo arquivo de novo depois
+}
+
+/* ══════════════════════════════════════════════
+   INICIAR / RETOMAR PARTIDA
+══════════════════════════════════════════════ */
+let gameHasStarted = false;
+
+function actuallyBootGame(){
+  hideMainMenuAndShowGame();
+  placeStations(); rebuildBadges();
+  updateUpgradeUI('red'); updateUpgradeUI('blue');
+  updateUpgradeUI('green2'); updateUpgradeUI('orange2');
+  updateMotorUpgradeUI('green2'); updateMotorUpgradeUI('orange2');
+  lastTS = null;
+  setTimeout(()=>{
+    syncSpritePositions(); startStationRedLoop();
+    stBlueSpriteEl.src=STATION_B_IMAGE; stBlueSpriteEl.style.display='block';
+    if(workers.length===0) spawnWorker(0);
+  },120);
+}
+
+function menuStartNewGame(){
+  gameHasStarted = true;
+  actuallyBootGame();
+}
+
+</script>
+</body>
+</html>
